@@ -40,7 +40,7 @@ npm.cmd run preview
 - React/React DOM 19.3.1, TypeScript 6.0.3, Vite 8.4.0, CesiumJS 1.147.0, Vitest 5.1.2, ESLint 10.15.0을 사용합니다. 정확한 설치 버전은 `package-lock.json`에서 관리합니다.
 - Vite가 Cesium의 `Assets`, `ThirdParty`, `Widgets`, `Workers`를 `dist/cesium` 아래에 복사합니다. 개발 서버와 프로덕션 미리보기에서 각 디렉터리의 대표 리소스가 올바른 MIME 타입과 함께 HTTP 200으로 제공되는 것을 확인했습니다.
 - 개발 서버와 프로덕션 미리보기 모두 내장 브라우저에서 WebGL 장면, 두 지점 전환, 토큰 누락 상태를 확인했습니다. 1920×1080 뷰포트에서 레이아웃 잘림이 없었으며, 격자 화면의 FPS 표시값은 약 60이었습니다.
-- 실제 위성영상, World Terrain, OSM Buildings 표출과 연속 이동 성능은 프로젝트 토큰으로 확인해야 합니다. 지형 샘플 기반 시점 계산과 서비스 실패 처리는 모의 공급자로 단위 테스트했습니다.
+- 프로젝트 토큰으로 실제 위성영상, World Terrain, OSM Buildings를 검증했습니다. Intel Arc 140T를 사용한 Chrome의 FHD 전체화면에서 정지 약 60 FPS, 지점 내 고도 전환 약 57~60 FPS를 측정했습니다. 세부 조건과 타일 대기 상태는 [S01-2 실증 검증](docs/s01-2-live-validation.md)에 기록했습니다.
 
 ## 소스 구조
 

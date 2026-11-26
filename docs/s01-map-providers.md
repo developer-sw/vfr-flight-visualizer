@@ -4,7 +4,7 @@
 
 기본 영상은 Cesium ion의 `AERIAL`로 설정한다. 3D 지형은 Cesium World Terrain, 입체 건물은 Cesium OSM Buildings를 사용한다. 영상 공급자는 별도 모듈로 관리한다. Cesium 화면의 데이터 출처 표시는 유지한다. [CesiumJS API](https://cesium.com/learn/cesiumjs/ref-doc/global.html) · [CesiumJS 빠른 시작](https://cesium.com/learn/cesiumjs-learn/cesiumjs-quickstart/)
 
-프로젝트용 Cesium ion 토큰과 VWorld 키는 제공되지 않았다. Cesium ion을 사용하려면 `.env.local`의 `VITE_CESIUM_ION_TOKEN`에 프로젝트용 토큰을 설정한다. 브라우저에 전달되는 토큰에는 `assets:read`와 필요한 자산만 허용하고, 실행 환경의 URL을 등록한다. [Cesium ion 토큰 설정](https://cesium.com/learn/ion/cesium-ion-access-tokens/)
+Cesium ion을 사용하려면 `.env.local`의 `VITE_CESIUM_ION_TOKEN`에 프로젝트용 토큰을 설정한다. 브라우저에 전달되는 토큰에는 `assets:read`와 필요한 자산만 허용하고, 실행 환경의 URL을 등록한다. 실제 ion 자산의 연결 및 성능을 확인했다. [Cesium ion 토큰 설정](https://cesium.com/learn/ion/cesium-ion-access-tokens/) · [S01-2 실증 검증](s01-2-live-validation.md)
 
 ## VWorld 공식 항공영상
 
@@ -21,4 +21,4 @@
 
 초기 카메라의 heading, pitch, roll은 각각 0°로 맞춘다. 영상 공급자 비교 시 지형과 건물, FHD 화면, `resolutionScale = 1.0`, `maximumScreenSpaceError = 1`을 동일하게 유지한다. 영상과 지형이 충분히 로딩된 후 정지 화면의 품질과 FPS를 기록하고, 동일한 카메라 이동 중 FPS와 타일 로딩 상태도 확인한다. 좌표는 렌더링 시험을 위해 제공되었다.
 
-내장 브라우저의 진단용 격자 화면은 약 60 FPS였다. 실제 지도 데이터가 로딩된 상태의 FPS와 VWorld 영상 비교는 검증 대기 상태다. 발표 환경 성능 목표는 FHD 연속 재생에서 30 FPS 이상이다.
+발표 환경 성능 목표는 FHD 연속 재생에서 30 FPS 이상이다. Chrome에서 실제 지도 데이터로 측정한 정지·고도 전환 성능을 기록했다. VWorld 영상 비교는 검증 대기 상태다. [S01-2 실증 검증](s01-2-live-validation.md)
