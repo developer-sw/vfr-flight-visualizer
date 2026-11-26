@@ -48,6 +48,8 @@ npm.cmd run preview
 
 ## 소스 구조
 
+렌더러 공통 비행계획 스키마와 JSON 입출력은 [S02 데이터 모델](docs/s02-flight-plan-data.md)에 정리했습니다. [테스트 전용 가상 계획](public/samples/synthetic-flight-plan.json)으로 검증할 수 있습니다.
+
 | 경로 | 내용 |
 | --- | --- |
 | `src/App.tsx` | 테스트 지점 선택, 카메라 높이 입력, 상태 및 FPS 표시 |

@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "id": "synthetic-demo-v1",
+  "name": "테스트 전용 가상 비행계획",
+  "aircraft": "가상 헬리콥터",
+  "source": { "kind": "synthetic", "label": "자동 테스트용으로 생성한 계획" },
+  "waypoints": [
+    {
+      "id": "demo-start",
+      "name": "가상 출발지",
+      "latitude": 0,
+      "longitude": -140,
+      "type": "departure",
+      "source": { "kind": "synthetic", "label": "테스트용 가상 좌표" }
+    },
+    {
+      "id": "demo-check",
+      "name": "가상 체크포인트",
+      "latitude": 0.02,
+      "longitude": -140,
+      "type": "checkpoint",
+      "source": { "kind": "synthetic", "label": "테스트용 가상 좌표" }
+    },
+    {
+      "id": "demo-via",
+      "name": "가상 경유점",
+      "latitude": 0.02,
+      "longitude": -139.98,
+      "type": "via",
+      "source": { "kind": "synthetic", "label": "테스트용 가상 좌표" }
+    },
+    {
+      "id": "demo-end",
+      "name": "가상 목적지",
+      "latitude": 0.04,
+      "longitude": -139.98,
+      "type": "destination",
+      "source": { "kind": "synthetic", "label": "테스트용 가상 좌표" }
+    }
+  ],
+  "legs": [
+    {
+      "id": "demo-leg-1",
+      "fromWaypointId": "demo-start",
+      "toWaypointId": "demo-check",
+      "viaWaypointIds": [],
+      "startAltitude": { "value": 100, "unit": "ft" },
+      "endAltitude": { "value": 500, "unit": "ft" },
+      "altitudeReference": "AGL",
+      "plannedDistance": { "value": 1.2, "unit": "nm" },
+      "plannedDuration": { "value": 1.2, "unit": "min" },
+      "plannedGroundSpeed": { "value": 60, "unit": "kt" },
+      "notes": "고도와 지상속도는 테스트용입니다."
+    },
+    {
+      "id": "demo-leg-2",
+      "fromWaypointId": "demo-check",
+      "toWaypointId": "demo-end",
+      "viaWaypointIds": ["demo-via"],
+      "startAltitude": { "value": 500, "unit": "ft" },
+      "endAltitude": { "value": 152.4, "unit": "m" },
+      "altitudeReference": "AGL",
+      "plannedDistance": { "value": 2.4, "unit": "nm" },
+      "plannedDuration": { "value": 144, "unit": "s" }
+    }
+  ],
+  "playbackSettings": {
+    "speedMultiplier": 10,
+    "showCheckpointLabels": true
+  }
+}
