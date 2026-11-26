@@ -1,0 +1,56 @@
+# VFR Flight Visualizer
+
+대학 수업의 VFR 비행계획 발표를 위한 3D 시각화 프로젝트입니다. 현재 S00·S01 테스트 화면에서 두 지점의 지도 데이터와 카메라 시점을 확인할 수 있습니다.
+
+## Windows에서 실행
+
+Node.js 22.12 이상과 npm이 필요합니다. 개발 환경은 Node.js 24.18.0 및 npm 11.16.0입니다.
+
+```powershell
+npm.cmd ci
+if (-not (Test-Path .env.local)) { Copy-Item .env.example .env.local }
+npm.cmd run dev
+```
+
+개발 주소는 [http://localhost:5173/](http://localhost:5173/)입니다. 토큰을 비워 두면 지점 전환과 Cesium 렌더링을 진단용 격자로 확인할 수 있습니다.
+
+실제 지도 데이터를 보려면 [Cesium ion에서 애플리케이션용 토큰](https://ion.cesium.com/tokens)을 만들고 `.env.local`의 `VITE_CESIUM_ION_TOKEN`에 설정한 후 서버를 다시 시작합니다. 이미 `.env.local`이 있으면 해당 파일을 사용합니다.
+
+- 브라우저용 토큰은 `assets:read` 권한을 사용합니다. 자산을 제한할 때는 World Terrain (1), Aerial (2), OSM Buildings (96188)를 허용합니다.
+- URL을 제한한 토큰에는 실제 실행 주소를 등록합니다. 개발 주소는 `http://localhost:5173/`이고 프로덕션 미리보기 주소는 `http://localhost:4173/`입니다.
+- Vite가 토큰을 브라우저 번들에 포함하므로 다른 권한의 비밀 자격증명은 설정하지 않습니다. 토큰 변경 후 프로덕션 빌드도 다시 생성합니다. [Cesium ion 토큰 설정 가이드](https://cesium.com/learn/ion/cesium-ion-access-tokens/)
+
+## 렌더링 테스트
+
+1. 태안비행장 또는 금산 부리초를 선택합니다.
+2. Cesium ion 연결이 설정되면 각 위치에서 지상 2.5 m 또는 저고도 152.4 m AGL을 선택합니다. 지형에서 조회한 타원체 기준 높이에 지표면 기준 높이를 더하고, 방위·피치·롤을 각각 0°로 맞춥니다. 같은 위치에서 높이를 바꾸면 카메라가 이동합니다.
+3. 타일 대기 수와 레이어 오류 상태를 확인합니다. 레이어의 ‘연결됨’은 공급자 초기화 상태입니다. 타일이 화면에 표시되는지는 지형과 영상이 로딩된 뒤 확인합니다.
+
+기본 영상은 Cesium ion `AERIAL`입니다. VWorld 연동 조건과 시험 좌표는 [S01 지도 공급자 검토](docs/s01-map-providers.md)에 정리했습니다.
+
+## 빌드 및 테스트
+
+```powershell
+npm.cmd test
+npm.cmd run lint
+npm.cmd run build
+npm.cmd run preview
+```
+
+- React/React DOM 19.3.1, TypeScript 6.0.3, Vite 8.4.0, CesiumJS 1.147.0, Vitest 5.1.2, ESLint 10.15.0을 사용합니다. 정확한 설치 버전은 `package-lock.json`에서 관리합니다.
+- Vite가 Cesium의 `Assets`, `ThirdParty`, `Widgets`, `Workers`를 `dist/cesium` 아래에 복사합니다. 개발 서버와 프로덕션 미리보기에서 각 디렉터리의 대표 리소스가 올바른 MIME 타입과 함께 HTTP 200으로 제공되는 것을 확인했습니다.
+- 개발 서버와 프로덕션 미리보기 모두 내장 브라우저에서 WebGL 장면, 두 지점 전환, 토큰 누락 상태를 확인했습니다. 1920×1080 뷰포트에서 레이아웃 잘림이 없었으며, 격자 화면의 FPS 표시값은 약 60이었습니다.
+- 실제 위성영상, World Terrain, OSM Buildings 표출과 연속 이동 성능은 프로젝트 토큰으로 확인해야 합니다. 지형 샘플 기반 시점 계산과 서비스 실패 처리는 모의 공급자로 단위 테스트했습니다.
+
+## 소스 구조
+
+| 경로 | 내용 |
+| --- | --- |
+| `src/App.tsx` | 테스트 지점 선택, 카메라 높이 입력, 상태 및 FPS 표시 |
+| `src/rendering/CesiumViewer.ts` | Viewer 수명 주기, 지도 레이어, 카메라 전환 |
+| `src/rendering/ImageryProvider.ts` | 교체 가능한 기본 위성영상 공급자 |
+| `src/rendering/TerrainService.ts` | 지표면 타원체 높이 조회 및 검증 |
+| `src/rendering/testViews.ts` | 사용자 제공 시험 좌표 및 비교 높이 |
+| `tests/` | 렌더링 제어와 지형 높이 조회 테스트 |
+
+로컬 참고 파일 `reference/index.html`과 `reference/map.jpg`는 Git에서 제외합니다. 시험 좌표는 렌더링 비교용으로 사용합니다.
