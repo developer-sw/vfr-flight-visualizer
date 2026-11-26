@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { TestViewControls } from './TestViewControls'
 import { createCesiumScene } from './rendering/CesiumViewer'
 import type { LayerId, LayerStatus, SceneMetrics, ViewStatus } from './rendering/CesiumViewer'
 import { testHeights, testSites } from './rendering/testViews'
@@ -92,7 +93,10 @@ export default function App() {
           <span className="brand-mark" aria-hidden="true"><i /></span>
           <h1>VFR Flight Visualizer</h1>
         </div>
-        <span className="header-label">3D 렌더링 테스트</span>
+        <nav className="renderer-nav" aria-label="렌더러">
+          <span className="header-label" aria-current="page">Cesium ion</span>
+          <a href="./vworld.html">VWorld 테스트</a>
+        </nav>
       </header>
 
       <main className="workspace">
@@ -119,46 +123,14 @@ export default function App() {
         </section>
 
         <aside className="sidebar" aria-label="렌더링 테스트 설정">
-          <section className="panel">
-            <h2>테스트 지점</h2>
-            <div className="site-options">
-              {testSites.map((option) => (
-                <button
-                  key={option.id}
-                  type="button"
-                  aria-pressed={site === option}
-                  disabled={viewerStatus !== 'ready'}
-                  onClick={() => selectSite(option)}
-                >
-                  <span className="site-indicator" aria-hidden="true" />
-                  <span>
-                    <strong>{option.name}</strong>
-                    <small>{option.latitude.toFixed(6)}, {option.longitude.toFixed(6)}</small>
-                  </span>
-                </button>
-              ))}
-            </div>
-          </section>
-
-          <section className="panel">
-            <h2>카메라 높이</h2>
-            <div className="height-options">
-              {testHeights.map((option) => (
-                <button
-                  key={option.id}
-                  type="button"
-                  aria-pressed={height === option}
-                  disabled={viewerStatus !== 'ready' || !token}
-                  onClick={() => selectHeight(option)}
-                >
-                  <strong>{option.name}</strong>
-                  <small>{option.meters} m AGL</small>
-                </button>
-              ))}
-            </div>
-            <p className="metadata">AGL은 지표면 기준 높이입니다.</p>
-            <p className="metadata">고정 방향 · 방위 0° / 피치 0° / 롤 0°</p>
-          </section>
+          <TestViewControls
+            site={site}
+            height={height}
+            siteDisabled={viewerStatus !== 'ready'}
+            heightDisabled={viewerStatus !== 'ready' || !token}
+            onSite={selectSite}
+            onHeight={selectHeight}
+          />
 
           <section className="panel">
             <h2>지도 데이터</h2>

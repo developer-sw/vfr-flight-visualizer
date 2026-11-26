@@ -28,6 +28,10 @@ npm.cmd run dev
 
 기본 영상은 Cesium ion `AERIAL`입니다. VWorld 연동 조건과 시험 좌표는 [S01 지도 공급자 검토](docs/s01-map-providers.md)에 정리했습니다.
 
+## VWorld 3D 비교 화면
+
+개발 서버의 [VWorld 테스트](http://localhost:5173/vworld.html)는 같은 두 지점과 높이를 사용합니다. VWorld에 `http://localhost:5173/vworld-map.html`을 SDK 서비스 URL로 등록하고 3D 지도 API 개발키를 발급받으세요. `.env.local`에 `VITE_VWORLD_API_KEY`를 설정한 뒤 서버를 다시 시작하면 됩니다. 프로덕션 미리보기에서 VWorld를 실행할 때는 4173 포트의 SDK 주소도 키의 허용 범위에 포함되어야 합니다. [발급 및 비교 조건](docs/s01-3-vworld-validation.md)
+
 ## 빌드 및 테스트
 
 ```powershell
