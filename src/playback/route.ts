@@ -1,0 +1,67 @@
+import type { Waypoint } from '../domain/flightPlan'
+import { horizontalDistanceMeters } from '../domain/flightPlanRoute'
+
+export type Position = Pick<Waypoint, 'latitude' | 'longitude'>
+type Vector = [number, number, number]
+interface Arc {
+  from: Position
+  to: Position
+  a: Vector
+  tangent: Vector
+  angle: number
+  start: number
+  length: number
+}
+const radians = Math.PI / 180
+
+function unitVector(point: Position): Vector {
+  const latitude = point.latitude * radians
+  const longitude = point.longitude * radians
+  return [Math.cos(latitude) * Math.cos(longitude), Math.cos(latitude) * Math.sin(longitude), Math.sin(latitude)]
+}
+
+function cross(a: Vector, b: Vector): Vector {
+  return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+}
+
+function position(point: Position): Position {
+  return { latitude: point.latitude, longitude: point.longitude }
+}
+
+/** Compile the ordered WGS84 coordinates once. Angular interpolation uses a sphere. */
+export function compilePath(points: Waypoint[]) {
+  const arcs: Arc[] = []
+  let distanceMeters = 0
+  for (let i = 1; i < points.length; i++) {
+    const from = points[i - 1]
+    const to = points[i]
+    const length = horizontalDistanceMeters(from, to)
+    if (length === 0) continue
+    const a = unitVector(from)
+    const b = unitVector(to)
+    const normal = cross(a, b)
+    const sine = Math.hypot(...normal)
+    const cosine = a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+    // Antipodes have no unique shorter arc. Only the plan author can resolve it.
+    if (cosine < 0 && sine < 1e-14) return null
+    const tangent: Vector = sine > 0 ? cross([normal[0] / sine, normal[1] / sine, normal[2] / sine], a) : [0, 0, 0]
+    arcs.push({ from, to, a, tangent, angle: Math.atan2(sine, cosine), start: distanceMeters, length })
+    distanceMeters += length
+  }
+
+  function sample(progress: number): Position {
+    if (progress >= 1) return position(points[points.length - 1])
+    if (progress <= 0 || distanceMeters === 0) return position(points[0])
+    const distance = progress * distanceMeters
+    const arc = arcs.find((part) => distance <= part.start + part.length)
+    if (!arc) return position(points[points.length - 1])
+    const fraction = (distance - arc.start) / arc.length
+    if (fraction >= 1) return position(arc.to)
+    if (fraction <= 0) return position(arc.from)
+    const c = Math.cos(fraction * arc.angle)
+    const s = Math.sin(fraction * arc.angle)
+    const [x, y, z] = arc.a.map((value, i) => value * c + arc.tangent[i] * s)
+    return { latitude: Math.atan2(z, Math.hypot(x, y)) / radians, longitude: Math.atan2(y, x) / radians }
+  }
+  return { distanceMeters, sample }
+}

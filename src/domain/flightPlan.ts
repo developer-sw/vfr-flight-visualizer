@@ -10,6 +10,9 @@ export const speedUnits = ['kt', 'km/h', 'm/s'] as const
 
 export type AltitudeReference = typeof altitudeReferences[number]
 
+/** Entry defaults for new plans. Imported quantities always require explicit metadata. */
+export const defaultPlanAltitude = { reference: 'AMSL', unit: 'ft' } as const
+
 export interface DataSource {
   kind: typeof dataSourceKinds[number]
   label: string

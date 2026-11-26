@@ -1,11 +1,13 @@
 import type { FlightLeg, ValidationIssue, Waypoint } from './flightPlan'
 
-const distanceToMeters = { m: 1, km: 1000, nm: 1852 }
-const durationToSeconds = { s: 1, min: 60 }
-const speedToMetersPerSecond = { kt: 1852 / 3600, 'km/h': 1000 / 3600, 'm/s': 1 }
+export const distanceToMeters = { m: 1, km: 1000, nm: 1852 } as const
+export const durationToSeconds = { s: 1, min: 60 } as const
+export const speedToMetersPerSecond = { kt: 1852 / 3600, 'km/h': 1000 / 3600, 'm/s': 1 } as const
 const meanEarthRadiusMeters = 6_371_008.8
 
-function horizontalDistanceMeters(start: Waypoint, end: Waypoint) {
+export function horizontalDistanceMeters(start: Waypoint, end: Waypoint) {
+  if (start.latitude === end.latitude && (Math.abs(start.latitude) === 90 ||
+      Math.abs(start.longitude - end.longitude) === 360)) return 0
   const radians = Math.PI / 180
   const startLatitude = start.latitude * radians
   const endLatitude = end.latitude * radians
