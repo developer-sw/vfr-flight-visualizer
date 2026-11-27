@@ -15,6 +15,9 @@
 .pilot-screen { position: relative; height: 100dvh; overflow: hidden; isolation: isolate; --pilot-surface: #0b1722; --pilot-inset: clamp(0.65rem, 1.6vw, 1.9rem); }
 .pilot-screen .cesium-host { touch-action: none; }
 .cockpit-frame { position: absolute; inset: 0 0 27px; width: 100%; height: calc(100% - 27px); pointer-events: none; }
+@media (max-height: 800px) {
+  .cockpit-frame [data-instrument-panel] { transform: translateY(-74px); }
+}
 .pilot-header { position: absolute; inset: 0 0 auto; min-height: 70px; padding: 0.7rem var(--pilot-inset); display: flex; align-items: center; justify-content: space-between; gap: 0.7rem; background: #0c1823; border-bottom: 1px solid #2d404d; }
 .pilot-brand, .pilot-mode-buttons { display: flex; align-items: center; gap: 0.65rem; }
 .pilot-logo { display: grid; place-items: center; width: 2.55rem; height: 2.55rem; flex: 0 0 auto; border: 1px solid #488677; border-radius: 0.6rem; color: #82dbc5; background: #112a2e; font: 700 0.72rem "Segoe UI", sans-serif; letter-spacing: 0.08em; }
