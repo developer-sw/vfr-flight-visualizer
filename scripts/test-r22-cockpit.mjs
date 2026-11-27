@@ -8,9 +8,9 @@ import { chromium } from 'playwright-core'
 import { enterFullscreen, measureFrames, permitPlayback } from './test-pilot-integration.mjs'
 
 const host = new URL(process.argv[2] ?? 'http://localhost:4173')
-const variant = process.argv[3] ?? 'r22'
-assert.ok(['baseline', 'r22'].includes(variant))
-const prefix = 'test-results/s12-' + variant
+const variant = process.argv[3] ?? 'redesign'
+assert.ok(['baseline', 'r22', 'redesign'].includes(variant))
+const prefix = 'test-results/s12-2-' + variant
 const sizes = [[1280, 720], [1920, 1080], [2560, 1440]]
 const display = { width: 1920, height: 1080 }
 const browser = await chromium.launch({ channel: 'chrome', headless: false })
@@ -18,7 +18,9 @@ try {
   await mkdir('test-results', { recursive: true })
   const page = await browser.newPage({ viewport: display, screen: display, deviceScaleFactor: 1 })
   const errors = []
+  let consoleErrors = 0
   page.on('pageerror', error => errors.push(error.name))
+  page.on('console', message => { if (message.type() === 'error') consoleErrors++ })
   const cdp = await browser.newBrowserCDPSession()
   const { gpu } = await cdp.send('SystemInfo.getInfo')
   const button = name => page.getByRole('button', { name, exact: true })
@@ -26,6 +28,7 @@ try {
   const cockpit = page.locator('.cockpit-frame')
   const canvas = page.locator('.cesium-host canvas')
   const slider = page.getByRole('slider')
+  const rate = page.getByRole('combobox', { name: /^배속/ })
   const setVisible = async visible => {
     if (Boolean(await cockpit.count()) !== visible) await button('조종석 창틀').click()
     assert.equal(await cockpit.count(), Number(visible))
@@ -51,6 +54,19 @@ try {
     assert.ok(Number(await slider.inputValue()) >= 7.75, 'Flight time did not advance during the sample')
     await button('초기화').click()
   }
+  await rate.selectOption('20')
+  await advance()
+  await page.waitForTimeout(8200)
+  await button('초기화').click()
+  const fastFrames = { visible: [], hidden: [] }
+  for (const visible of [true, false, false, true]) {
+    await setVisible(visible)
+    await rate.selectOption('20')
+    await advance()
+    fastFrames[visible ? 'visible' : 'hidden'].push(await measureFrames(page, 8000))
+    assert.ok(Number(await slider.inputValue()) > 145)
+    await button('초기화').click()
+  }
   await button('전체화면').click()
   await page.waitForFunction(() => !document.fullscreenElement)
   await setVisible(true)
@@ -73,7 +89,7 @@ try {
       for (let index = 3; index < pixels.length; index += 4) open += Number(pixels[index] === 0)
       return +(open / (w * h)).toFixed(3)
     }
-    return { central: transparent(40, 18, 80, 47), lower: transparent(40, 65, 80, 20) }
+    return { central: transparent(64, 18, 56, 47), lower: transparent(40, 65, 80, 20) }
   })
   assert.equal(openView.central, 1)
   assert.ok(openView.lower > 0.7)
@@ -85,6 +101,12 @@ try {
   await button('진단').click()
   await field('지형·영상 / 건물 대기').filter({ hasText: /^0 \/ 0$/ }).waitFor({ timeout: 30000 })
   await field('건물 타일 관측').filter({ hasText: '렌더링 확인' }).waitFor()
+  const scene = {
+    position: await field('카메라 위도·경도').innerText(),
+    altitude: await field('카메라 타원체 높이').innerText(),
+    angle: await field('방위 / 피치').innerText(),
+    queues: await field('지형·영상 / 건물 대기').innerText(),
+  }
   await button('패널 닫기').click()
   for (const [width, height] of sizes) {
     await page.setViewportSize({ width, height })
@@ -112,17 +134,18 @@ try {
       assert.ok(bounds.next.bottom < bounds.console.top)
       assert.equal(await cockpit.evaluate(svg => getComputedStyle(svg).pointerEvents), 'none')
       assert.equal(await cockpit.getAttribute('aria-hidden'), 'true')
-      if (variant === 'r22') {
+      if (variant !== 'baseline') {
         const panel = await cockpit.locator('[data-instrument-panel]').boundingBox()
-        assert.ok(panel && panel.x + panel.width < width * 0.47 && panel.y > height * 0.64)
+        assert.ok(panel && panel.x + panel.width < width * 0.47 && panel.y > height * 0.61)
         assert.ok(panel.y > bounds.map.bottom)
         const faces = await cockpit.locator('[data-instrument-panel] circle').evaluateAll(circles =>
           Math.max(...circles.map(circle => circle.getBoundingClientRect().bottom)))
         assert.ok(faces < bounds.console.top, JSON.stringify({ faces, consoleTop: bounds.console.top, width, mode }))
+        if (variant === 'redesign' && width >= 1500) assert.ok(panel.x + panel.width < bounds.console.left)
       }
       await page.screenshot({ path: prefix + '-' + width + '-' + mode + '.png' })
     }
-    if (width === 1920 && variant === 'r22') {
+    if (width === 1920 && variant !== 'baseline') {
       await setVisible(false)
       await page.screenshot({ path: prefix + '-1920-hidden.png' })
       await setVisible(true)
@@ -130,7 +153,7 @@ try {
     await button('일반 재생').click()
   }
 
-  if (variant === 'r22') {
+  if (variant !== 'baseline') {
     await page.setViewportSize(display)
     await button('진단').click()
     const angle = await field('방위 / 피치').innerText()
@@ -158,7 +181,7 @@ try {
   assert.equal(await canvas.count(), 1)
   assert.deepEqual(errors, [])
   const result = { variant, chrome: browser.version(), gpu: gpu.auxAttributes?.glRenderer,
-    sizes, preparation, frames, openView, errors }
+    sizes, preparation, frames, fastFrames, scene, openView, errors, consoleErrors }
   await writeFile(prefix + '.json', JSON.stringify(result, null, 2))
   console.log(JSON.stringify(result))
 } finally {

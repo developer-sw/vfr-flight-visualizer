@@ -16,7 +16,7 @@
 .pilot-screen .cesium-host { touch-action: none; }
 .cockpit-frame { position: absolute; inset: 0 0 27px; width: 100%; height: calc(100% - 27px); pointer-events: none; }
 @media (max-height: 800px) {
-  .cockpit-frame [data-instrument-panel] { transform: translateY(-74px); }
+  .cockpit-frame [data-instrument-panel] { transform: translateY(-30px); }
 }
 .pilot-header { position: absolute; inset: 0 0 auto; min-height: 70px; padding: 0.7rem var(--pilot-inset); display: flex; align-items: center; justify-content: space-between; gap: 0.7rem; background: #0c1823; border-bottom: 1px solid #2d404d; }
 .pilot-brand, .pilot-mode-buttons { display: flex; align-items: center; gap: 0.65rem; }
@@ -90,6 +90,9 @@
 .pilot-transport { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.45rem; margin-top: 0.25rem; }
 .pilot-screen[data-mode="presentation"] .pilot-console { max-width: 64rem; margin-inline: auto; }
 .pilot-screen[data-mode="presentation"] .pilot-hud { justify-content: space-between; }
+@media (min-width: 1500px) and (min-height: 801px) {
+  .cockpit-frame ~ .pilot-console { left: 39%; }
+}
 .pilot-screen button:focus-visible, .pilot-screen select:focus-visible, .pilot-screen input:focus-visible { outline: 2px solid #a3f4dd; outline-offset: 2px; }
 .pilot-cues { display: flex; flex-wrap: wrap; gap: 0.35rem 0.8rem; margin: 0.65rem 0 0; padding: 0.4rem 0.45rem; border: 1px solid var(--line); }
 .pilot-cues legend { font-size: 0.85rem; }
