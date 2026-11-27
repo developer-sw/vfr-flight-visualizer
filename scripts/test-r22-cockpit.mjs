@@ -8,11 +8,54 @@ import { chromium } from 'playwright-core'
 import { enterFullscreen, measureFrames, permitPlayback } from './test-pilot-integration.mjs'
 
 const host = new URL(process.argv[2] ?? 'http://localhost:4173')
-const variant = process.argv[3] ?? 'redesign'
-assert.ok(['baseline', 'r22', 'redesign'].includes(variant))
-const prefix = 'test-results/s12-2-' + variant
+const variant = process.argv[3] ?? 'precise'
+assert.ok(['baseline', 'r22', 'redesign', 'precise'].includes(variant))
+const prefix = variant === 'precise' ? 'test-results/s12-3' : 'test-results/s12-2-' + variant
 const sizes = [[1280, 720], [1920, 1080], [2560, 1440]]
 const display = { width: 1920, height: 1080 }
+
+async function checkLayout(page, button, setVisible, width, height, mode, fullscreen) {
+  const measure = () => page.evaluate(() => {
+    const box = selector => {
+      const { x, width, y, height } = document.querySelector(selector).getBoundingClientRect()
+      return { x, width, y, height }
+    }
+    const map = box('.cesium-host')
+    const bar = box('.pilot-console')
+    return { bar, map, offset: Math.abs(bar.x + bar.width / 2 - map.x - map.width / 2),
+      fullscreen: Boolean(document.fullscreenElement) }
+  })
+  const reference = await measure()
+  assert.deepEqual([reference.map.width, reference.map.height, reference.fullscreen], [width, height, fullscreen])
+  const checks = []
+  for (const cockpit of [true, false]) {
+    await setVisible(cockpit)
+    for (const minimap of [true, false]) {
+      const toggle = button('미니맵')
+      if ((await toggle.getAttribute('aria-pressed') === 'true') !== minimap) await toggle.click()
+      assert.equal(await page.locator('.pilot-minimap').count(), Number(minimap))
+      const { bar, map, offset } = await measure()
+      assert.ok(offset <= 2, JSON.stringify({ bar, width, mode, cockpit, minimap, offset }))
+      assert.deepEqual(bar, reference.bar)
+      assert.ok(bar.y > map.y + map.height / 2 && bar.y + bar.height < map.y + map.height)
+
+      const credit = page.locator('.cesium-widget-credits a:visible').first()
+      assert.ok(await credit.evaluate(link => {
+        const { x, y, width, height } = link.getBoundingClientRect()
+        return link.contains(document.elementFromPoint(x + width / 2, y + height / 2))
+      }), 'Credit should remain above the cockpit and clickable')
+      checks.push({ width, height, mode, fullscreen, cockpit, minimap, offset })
+      if (minimap) {
+        const suffix = '-' + width + '-' + mode + (fullscreen ? '-fullscreen' : '') + (cockpit ? '' : '-hidden')
+        await page.screenshot({ path: prefix + suffix + '.png' })
+      }
+    }
+  }
+  await setVisible(true)
+  await button('미니맵').click()
+  return checks
+}
+
 const browser = await chromium.launch({ channel: 'chrome', headless: false })
 try {
   await mkdir('test-results', { recursive: true })
@@ -89,10 +132,13 @@ try {
       for (let index = 3; index < pixels.length; index += 4) open += Number(pixels[index] === 0)
       return +(open / (w * h)).toFixed(3)
     }
-    return { central: transparent(64, 18, 56, 47), lower: transparent(40, 65, 80, 20) }
+    const alpha = ctx.getImageData(0, 86, 160, 4).data
+    const bottomOpaque = alpha.every((value, index) => index % 4 !== 3 || value === 255)
+    return { central: transparent(68, 18, 52, 47), lower: transparent(40, 65, 80, 15), bottomOpaque }
   })
   assert.equal(openView.central, 1)
   assert.ok(openView.lower > 0.7)
+  if (variant === 'precise') assert.equal(openView.bottomOpaque, true)
 
   // An exact timeline mark pins the camera for corresponding before/after captures.
   await page.locator('.pilot-ticks button[data-seconds="180"]').click()
@@ -108,12 +154,26 @@ try {
     queues: await field('지형·영상 / 건물 대기').innerText(),
   }
   await button('패널 닫기').click()
+  const layoutChecks = []
   for (const [width, height] of sizes) {
     await page.setViewportSize({ width, height })
     await page.waitForFunction(([w, h]) => {
       const el = document.querySelector('.cesium-host canvas')
       return el?.width === w && el.height === h
     }, [width, height])
+    if (variant === 'precise') {
+      for (const fullscreen of [false, true]) {
+        if (fullscreen) await enterFullscreen(page)
+        layoutChecks.push(...await checkLayout(page, button, setVisible, width, height, 'playback', fullscreen))
+        await button('발표 모드').click()
+        layoutChecks.push(...await checkLayout(page, button, setVisible, width, height, 'presentation', fullscreen))
+        await button('일반 재생').click()
+      }
+      await button('전체화면').click()
+      await page.waitForFunction(() => !document.fullscreenElement)
+      layoutChecks.push(...await checkLayout(page, button, setVisible, width, height, 'playback', false))
+      continue
+    }
     for (const mode of ['playback', 'presentation']) {
       if (mode === 'presentation') await button('발표 모드').click()
       const bounds = await page.evaluate(() => {
@@ -181,7 +241,7 @@ try {
   assert.equal(await canvas.count(), 1)
   assert.deepEqual(errors, [])
   const result = { variant, chrome: browser.version(), gpu: gpu.auxAttributes?.glRenderer,
-    sizes, preparation, frames, fastFrames, scene, openView, errors, consoleErrors }
+    sizes, preparation, frames, fastFrames, scene, openView, layoutChecks, errors, consoleErrors }
   await writeFile(prefix + '.json', JSON.stringify(result, null, 2))
   console.log(JSON.stringify(result))
 } finally {

@@ -30,12 +30,12 @@ function Dial({ label, x, y, radius, ticks, arc, accent }: typeof instruments[nu
   </g>
 }
 
-export function R22Panel() {
-  return <g data-instrument-panel="">
-    <path d="M343 710C370 696 399 690 432 689L581 722L600 900H300Z"
-      fill="url(#r22-console-side)" stroke="#111415" strokeWidth="2" />
-    <path d="M345 724L550 714L561 890L336 900Z" fill="url(#r22-panel-surface)" stroke="#101213" strokeWidth="3" />
-    <g transform="translate(290 600) matrix(1 -.029 .08 1 0 0)">
+export function R22Panel({ transform }: { transform: string }) {
+  return <g data-instrument-panel="" transform={transform}>
+    <g transform="translate(-129 -21)">
+      <path d="M61 132L200 132L211 315H48Z"
+        fill="url(#r22-console-side)" stroke="#181b1b" strokeWidth="2" />
+      <path d="M74 143H187L192 310H63Z" fill="url(#r22-panel-surface)" stroke="#151818" strokeWidth="2" />
       <path d="M14 125L23 41Q26 20 51 18L212 17Q236 18 242 40L255 113Q260 134 235 149L37 158Z"
         fill="url(#r22-console-side)" stroke="#171819" strokeWidth="2.5" />
       <path d="M22 117L24 44Q26 24 51 24L207 24Q223 24 228 45L239 120
@@ -56,14 +56,12 @@ export function R22Panel() {
       <path d="M32 41h3m-1.5-1.5v3m190 0h3m-1.5-1.5v3m-193 96h3m-1.5-1.5v3
         M222 137h3m-1.5-1.5v3"
         stroke="#9e9c90" strokeWidth=".85" opacity=".8" />
-    </g>
-    <g transform="translate(363 766) skewX(-4)">
-      <path d="M-4-8L168-14L172 105L-3 117Z" fill="#242627" stroke="#0d1012" strokeWidth="2" />
-      <rect width="160" height="22" rx="3" fill="#111516" stroke="#666661" strokeWidth="1" />
-      <rect x="33" y="5" width="98" height="12" rx="1" fill="#242c2a" stroke="#3e4840" strokeWidth=".75" />
-      <path d="M9 8v6m-3-3h6m135-3v6m-3-3h6" stroke="#737774" strokeWidth="1.5" />
-      <path d="M9 38H150M11 63H149" stroke="#4e514f" strokeWidth="2" />
-      <path d="M34 46v6m12-6v6m12-6v6m12-6v6m53-6v6m12-6v6" stroke="#98998e" strokeWidth="2.5" />
+      <g transform="translate(76 161)">
+        <rect width="106" height="20" rx="2" fill="#141819" stroke="#595951" />
+        <rect x="20" y="5" width="66" height="10" rx="1" fill="#252b27" />
+        <path d="M8 8v5m89-5v5M10 32h86M10 53h86" stroke="#666760" strokeWidth="1.4" />
+        <path d="M25 39v6m13-6v6m13-6v6m13-6v6m15-6v6" stroke="#8a897e" strokeWidth="2" />
+      </g>
     </g>
   </g>
 }
