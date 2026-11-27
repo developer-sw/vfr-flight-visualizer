@@ -26,6 +26,15 @@
 .pilot-cues { display: flex; flex-wrap: wrap; gap: 0.35rem 0.8rem; margin: 0.65rem 0 0; padding: 0.4rem 0.45rem; border: 1px solid var(--line); }
 .pilot-cues legend { font-size: 0.85rem; }
 .pilot-cues label { margin: 0; }
+.checkpoint-controls { margin-top: 0.7rem; border-top: 1px solid var(--line); }
+.checkpoint-controls details { margin-top: 0.6rem; font-size: 0.84rem; }
+.checkpoint-controls summary { cursor: pointer; }
+.checkpoint-list { padding-inline-start: 1.5rem; }
+.checkpoint-list li { padding: 0.2rem 0; }
+.checkpoint-list small { color: var(--muted); }
+.checkpoint-list [data-state="next"] { color: #54f2dc; }
+.checkpoint-list [data-state="current"] { color: #ffd788; }
+.checkpoint-list [data-state="passed"] { color: var(--muted); }
 body { margin: 0; }
 button { font: inherit; }
 button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }

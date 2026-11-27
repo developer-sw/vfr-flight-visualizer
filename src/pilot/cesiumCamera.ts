@@ -5,6 +5,7 @@ import type { MapEvents } from '../rendering/mapStatus'
 import { getGroundHeight } from '../rendering/TerrainService'
 import type { Position } from '../playback/route'
 import type { PilotRenderer } from './camera'
+import { CesiumCheckpointLayer } from './cesiumCheckpoints'
 
 export function createPilotRenderer(container: HTMLElement, token: string, updates: MapEvents): PilotRenderer {
   let terrain: TerrainProvider | undefined
@@ -23,6 +24,7 @@ export function createPilotRenderer(container: HTMLElement, token: string, updat
     },
   })
   const { scene, camera } = map.viewer
+  const checkpoints = new CesiumCheckpointLayer(map.viewer.entities)
   const controller = scene.screenSpaceCameraController
   controller.enableCollisionDetection = false
   const destination = new Cartesian3()
@@ -69,11 +71,13 @@ export function createPilotRenderer(container: HTMLElement, token: string, updat
       }
     },
     groundError: (point) => failed?.latitude === point.latitude && failed.longitude === point.longitude,
+    setCheckpointRoute: (guide) => checkpoints.replace(guide),
+    updateCheckpointMarkers: (markers) => checkpoints.update(markers),
     setExplore(enabled) {
       camera.cancelFlight()
       controller.enableInputs = enabled
       controller.enableCollisionDetection = enabled
     },
-    destroy() { closed = true; finishTerrain(); map.destroy() },
+    destroy() { closed = true; finishTerrain(); checkpoints.destroy(); map.destroy() },
   }
 }

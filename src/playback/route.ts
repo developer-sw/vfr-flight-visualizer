@@ -31,11 +31,13 @@ function position(point: Position): Position {
 /** Compile the ordered WGS84 coordinates once. Angular interpolation uses a sphere. */
 export function compilePath(points: Waypoint[]) {
   const arcs: Arc[] = []
+  const offsets = [0]
   let distanceMeters = 0
   for (let i = 1; i < points.length; i++) {
     const from = points[i - 1]
     const to = points[i]
     const length = horizontalDistanceMeters(from, to)
+    offsets.push(distanceMeters + length)
     if (length === 0) continue
     const a = unitVector(from)
     const b = unitVector(to)
@@ -79,5 +81,6 @@ export function compilePath(points: Waypoint[]) {
     const north = -Math.sin(lat) * (Math.cos(lon) * forward[0] + Math.sin(lon) * forward[1]) + Math.cos(lat) * forward[2]
     return (Math.atan2(east, north) / radians + 360) % 360
   }
-  return { distanceMeters, sample, courseDegrees }
+  const waypointProgress = offsets.map((offset, i) => distanceMeters > 0 ? offset / distanceMeters : i / (points.length - 1))
+  return { distanceMeters, sample, courseDegrees, waypointProgress }
 }

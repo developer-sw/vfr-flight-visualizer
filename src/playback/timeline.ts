@@ -1,4 +1,4 @@
-import type { FlightLeg, FlightPlan, ValidationIssue } from '../domain/flightPlan'
+import type { FlightLeg, FlightPlan, ValidationIssue, Waypoint } from '../domain/flightPlan'
 import { distanceToMeters, durationToSeconds, speedToMetersPerSecond } from '../domain/flightPlanRoute'
 import { compilePath } from './route'
 
@@ -21,6 +21,18 @@ export interface PlaybackTimeline {
   legs: TimedLeg[]
   stops: { id: string; seconds: number }[]
   totalSeconds: number
+  guide: RouteGuide
+}
+
+export interface RouteVisit {
+  readonly waypoint: Readonly<Pick<Waypoint, 'id' | 'name' | 'latitude' | 'longitude' | 'type'>>
+  readonly seconds: number
+}
+
+export interface RouteGuide {
+  readonly visits: readonly RouteVisit[]
+  readonly legs: ReadonlyMap<string, { readonly first: number; readonly last: number }>
+  readonly showLabels: boolean
 }
 
 function altitudeMeters(altitude: FlightLeg['startAltitude']) {
@@ -45,6 +57,8 @@ export function buildTimeline(plan: FlightPlan, issues: PlaybackIssue[]): Playba
   const waypoints = new Map(plan.waypoints.map((point) => [point.id, point]))
   const legs: TimedLeg[] = []
   const stops = [{ id: plan.legs[0].fromWaypointId, seconds: 0 }]
+  const visits: RouteVisit[] = [{ waypoint: waypoints.get(stops[0].id)!, seconds: 0 }]
+  const guideLegs = new Map<string, { first: number; last: number }>()
   let totalSeconds = 0
   for (const [index, leg] of plan.legs.entries()) {
     const ids = [leg.fromWaypointId, ...leg.viaWaypointIds, leg.toWaypointId]
@@ -74,8 +88,14 @@ export function buildTimeline(plan: FlightPlan, issues: PlaybackIssue[]): Playba
     }
     legs.push({ leg, start: totalSeconds, end, startMeters, endMeters: altitudeMeters(leg.endAltitude),
       durationSource: duration.source, path })
+    const firstVisit = visits.length - 1
+    for (let i = 1; i < points.length; i++) {
+      const progress = path.waypointProgress[i]
+      visits.push({ waypoint: points[i], seconds: progress === 1 ? end : totalSeconds + (end - totalSeconds) * progress })
+    }
+    guideLegs.set(leg.id, { first: firstVisit, last: visits.length - 1 })
     totalSeconds = end
     if (points[points.length - 1].type !== 'via') stops.push({ id: leg.toWaypointId, seconds: end })
   }
-  return { legs, stops, totalSeconds }
+  return { legs, stops, totalSeconds, guide: { visits, legs: guideLegs, showLabels: plan.playbackSettings.showCheckpointLabels } }
 }

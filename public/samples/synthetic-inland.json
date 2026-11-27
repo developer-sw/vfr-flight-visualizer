@@ -1,0 +1,135 @@
+{
+  "schemaVersion": 1,
+  "id": "synthetic-inland",
+  "name": "가상 육상 경로",
+  "aircraft": "가상 헬리콥터",
+  "source": {
+    "kind": "synthetic",
+    "label": "그랜트 파크의 지상 화면과 지점 라벨 검증용 가상 계획"
+  },
+  "waypoints": [
+    {
+      "id": "inland-start",
+      "name": "남쪽 잔디밭",
+      "latitude": 41.8667,
+      "longitude": -87.6217,
+      "type": "departure",
+      "source": {
+        "kind": "synthetic",
+        "label": "그랜트 파크의 지상 화면과 지점 라벨 검증용 가상 계획"
+      }
+    },
+    {
+      "id": "inland-south",
+      "name": "공원 산책로",
+      "latitude": 41.87,
+      "longitude": -87.6214,
+      "type": "checkpoint",
+      "source": {
+        "kind": "synthetic",
+        "label": "그랜트 파크의 지상 화면과 지점 라벨 검증용 가상 계획"
+      }
+    },
+    {
+      "id": "inland-via",
+      "name": "중앙 경유점",
+      "latitude": 41.8725,
+      "longitude": -87.6208,
+      "type": "via",
+      "source": {
+        "kind": "synthetic",
+        "label": "그랜트 파크의 지상 화면과 지점 라벨 검증용 가상 계획"
+      }
+    },
+    {
+      "id": "inland-north",
+      "name": "북쪽 잔디밭",
+      "latitude": 41.8739,
+      "longitude": -87.6208,
+      "type": "checkpoint",
+      "source": {
+        "kind": "synthetic",
+        "label": "그랜트 파크의 지상 화면과 지점 라벨 검증용 가상 계획"
+      }
+    },
+    {
+      "id": "inland-end",
+      "name": "분수대 주변",
+      "latitude": 41.8751,
+      "longitude": -87.621,
+      "type": "destination",
+      "source": {
+        "kind": "synthetic",
+        "label": "그랜트 파크의 지상 화면과 지점 라벨 검증용 가상 계획"
+      }
+    }
+  ],
+  "legs": [
+    {
+      "id": "inland-1",
+      "fromWaypointId": "inland-start",
+      "toWaypointId": "inland-south",
+      "viaWaypointIds": [],
+      "startAltitude": {
+        "value": 900,
+        "unit": "ft"
+      },
+      "endAltitude": {
+        "value": 900,
+        "unit": "ft"
+      },
+      "altitudeReference": "AMSL",
+      "plannedDistance": null,
+      "plannedDuration": {
+        "value": 40,
+        "unit": "s"
+      }
+    },
+    {
+      "id": "inland-2",
+      "fromWaypointId": "inland-south",
+      "toWaypointId": "inland-north",
+      "viaWaypointIds": [
+        "inland-via"
+      ],
+      "startAltitude": {
+        "value": 900,
+        "unit": "ft"
+      },
+      "endAltitude": {
+        "value": 900,
+        "unit": "ft"
+      },
+      "altitudeReference": "AMSL",
+      "plannedDistance": null,
+      "plannedDuration": {
+        "value": 45,
+        "unit": "s"
+      }
+    },
+    {
+      "id": "inland-3",
+      "fromWaypointId": "inland-north",
+      "toWaypointId": "inland-end",
+      "viaWaypointIds": [],
+      "startAltitude": {
+        "value": 900,
+        "unit": "ft"
+      },
+      "endAltitude": {
+        "value": 900,
+        "unit": "ft"
+      },
+      "altitudeReference": "AMSL",
+      "plannedDistance": null,
+      "plannedDuration": {
+        "value": 20,
+        "unit": "s"
+      }
+    }
+  ],
+  "playbackSettings": {
+    "speedMultiplier": 1,
+    "showCheckpointLabels": true
+  }
+}

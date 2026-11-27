@@ -5,6 +5,9 @@ import { createPilotRenderer } from './cesiumCamera'
 import { readEgm96 } from './height'
 import { defaultPresentation, type PresentationPhase, type PresentationSettings } from './presentation'
 import type { LayerId, LayerStatus, SceneMetrics } from '../rendering/mapStatus'
+import type { RouteGuide } from '../playback/timeline'
+import type { CheckpointMode } from './checkpoints'
+import { CheckpointControls } from './CheckpointControls'
 
 const token = import.meta.env.VITE_CESIUM_ION_TOKEN?.trim() ?? ''
 const initial = token ? 'loading' : 'missing-token'
@@ -20,6 +23,7 @@ export function PilotApp() {
   const [engine] = useState(() => new FlightPlaybackEngine())
   const host = useRef<HTMLDivElement>(null)
   const session = useRef<PilotCamera | null>(null)
+  const rendererRef = useRef<PilotRenderer | null>(null)
   const drag = useRef<{ id: number; x: number; y: number } | null>(null)
   const [plan, setPlan] = useState('synthetic-lakefront')
   const [loaded, setLoaded] = useState('')
@@ -34,6 +38,8 @@ export function PilotApp() {
   const [presentation, setPresentation] = useState(defaultPresentation)
   const [leg, setLeg] = useState('')
   const [legIds, setLegIds] = useState<string[]>([])
+  const [guide, setGuide] = useState<RouteGuide | null>(null)
+  const [checkpointMode, setCheckpointMode] = useState<CheckpointMode>('major')
 
   useEffect(() => {
     const abort = new AbortController()
@@ -47,6 +53,7 @@ export function PilotApp() {
           metrics: setMetrics, buildingVisible: () => setBuildingsSeen(true),
           renderError: () => setFatal('지도 렌더링이 중단되었습니다. 새로고침해 다시 시도하세요.'),
         })
+        rendererRef.current = renderer
         pilot = new PilotCamera(engine, renderer, setReading)
         pilot.planChanged()
         session.current = pilot
@@ -67,6 +74,7 @@ export function PilotApp() {
       document.removeEventListener('visibilitychange', visibility)
       pilot?.destroy()
       renderer?.destroy()
+      rendererRef.current = null
       session.current = null
     }
   }, [engine])
@@ -79,6 +87,10 @@ export function PilotApp() {
       if (abort.signal.aborted) return
       const result = engine.load(data)
       session.current?.planChanged()
+      session.current?.refresh()
+      const routeGuide = engine.getRouteGuide()
+      setGuide(routeGuide)
+      setCheckpointMode(routeGuide?.showLabels ? 'major' : 'hidden')
       const ids = engine.getLegIds()
       setLegIds(ids)
       setLeg(ids[0] ?? '')
@@ -123,11 +135,13 @@ export function PilotApp() {
       <h1>1인칭 자동 재생</h1>
       <label>가상 계획 <select value={plan} onChange={(e) => {
         session.current?.pause()
+        setGuide(null)
         setPlanError('')
         setLoaded('')
         setPlan(e.target.value)
       }}>
         <option value="synthetic-lakefront">도심 호숫가 · AMSL</option>
+        <option value="synthetic-inland">도심 육상 · AMSL</option>
         <option value="synthetic-flight-plan">해상 경유점 · AGL</option>
       </select></label>
       <p className="metadata">교육 발표용 시각화 · 실제 항법에 사용할 수 없습니다.</p>
@@ -153,6 +167,9 @@ export function PilotApp() {
         onChange={(e) => session.current?.setSpeed(Number(e.target.value))}>
         {playbackRates.map((rate) => <option key={rate} value={rate}>{rate}×</option>)}
       </select></label>
+      <CheckpointControls guide={guide} snapshot={snap} renderer={rendererRef} mode={checkpointMode}
+        onMode={setCheckpointMode} canSeek={!explore && loaded === plan}
+        onSeek={seconds => session.current?.seekFromSlider(seconds)} />
       <fieldset className="pilot-cues" disabled={state === 'playing' || state === 'paused'}>
         <legend>발표용 지상 연출</legend>
         <label><input type="checkbox" checked={presentation.departure}

@@ -76,6 +76,8 @@ export class FlightPlaybackEngine {
     return this.timeline?.legs.map(({ leg }) => leg.id) ?? []
   }
 
+  getRouteGuide() { return this.timeline?.guide ?? null }
+
   get isPlaying() { return this.state === 'playing' }
 
   getEndpoints(): { departure: PlaybackEndpoint; arrival: PlaybackEndpoint } | null {

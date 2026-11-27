@@ -1,5 +1,7 @@
 import { FlightPlaybackEngine, type PlaybackSnapshot, type PlaybackState } from '../playback/FlightPlaybackEngine'
 import type { Position } from '../playback/route'
+import type { RouteGuide } from '../playback/timeline'
+import type { CheckpointMarker } from './checkpoints'
 import { resolveHeight, type HeightLookup } from './height'
 import { defaultPresentation, EndpointAnimation, groundCue } from './presentation'
 import type { EndpointKind, GroundCue, PresentationPhase, PresentationSettings } from './presentation'
@@ -19,6 +21,8 @@ export interface PilotRenderer {
   sampleEndpointGround?(point: Position): Promise<number>
   groundError?(point: Position): boolean
   setExplore(enabled: boolean): void
+  setCheckpointRoute?(guide: RouteGuide | null): void
+  updateCheckpointMarkers?(markers: readonly CheckpointMarker[]): void
   destroy(): void
 }
 
