@@ -12,9 +12,14 @@ import { CheckpointControls, useCheckpointMarkers } from './CheckpointControls'
 import { customPlanId, readAppliedPlan, samples } from '../editor/planFiles'
 import { CockpitFrame } from './CockpitFrame'
 import { presentationAltitude, presentationShortcut, timelineLayout } from './presentationUi'
+import { RouteMiniMap } from './RouteMiniMap'
+import { MapPreparationNotice } from './MapPreparationNotice'
+import { useMapPreparation } from './useMapPreparation'
 
 const token = import.meta.env.VITE_CESIUM_ION_TOKEN?.trim() ?? ''
 const initial = token ? 'loading' : 'missing-token'
+const initialLayers: Record<LayerId, LayerStatus> = { imagery: initial, terrain: initial, buildings: initial }
+const initialMetrics: SceneMetrics = { fps: null, globeTiles: null, buildingTiles: null }
 const layerLabels = { imagery: '항공영상', terrain: '지형', buildings: '건물' }
 const labels = { ready: '연결됨', loading: '연결 중', 'missing-token': '토큰 필요', error: '연결 실패', 'tile-error': '타일 오류' }
 const states = { idle: '준비 중', ready: '준비', playing: '재생 중', paused: '일시정지', completed: '완료', error: '계획 오류' }
@@ -28,25 +33,35 @@ function appliedPlan() {
   catch { return { plan: null, error: '이 탭의 적용 계획을 읽을 수 없습니다.' } }
 }
 
+interface MapRetry {
+  plan: string
+  presentation: PresentationSettings
+}
+
 export function PilotApp() {
   const [engine] = useState(() => new FlightPlaybackEngine())
   const host = useRef<HTMLDivElement>(null)
   const session = useRef<PilotCamera | null>(null)
-  const rendererRef = useRef<PilotRenderer | null>(null)
+  const [activeRenderer, setActiveRenderer] = useState<PilotRenderer | null>(null)
   const drag = useRef<{ id: number; x: number; y: number } | null>(null)
   const [applied] = useState(appliedPlan)
+  const [retryContext] = useState(() => history.state?.pilotMapRetry as MapRetry | undefined)
   const requested = new URLSearchParams(location.search).get('plan')
-  const [plan, setPlan] = useState<string>(requested === customPlanId && applied.plan ? customPlanId : samples[0].id)
+  const [plan, setPlan] = useState<string>(() => {
+    const preferred = retryContext?.plan ?? requested
+    if (preferred === customPlanId && applied.plan) return customPlanId
+    return samples.find(item => item.id === preferred)?.id ?? samples[0].id
+  })
   const [loaded, setLoaded] = useState('')
   const [planError, setPlanError] = useState('')
   const [fatal, setFatal] = useState('')
   const [geoidError, setGeoidError] = useState(false)
   const [explore, setExplore] = useState(false)
   const [reading, setReading] = useState<PilotReading | null>(null)
-  const [layers, setLayers] = useState<Record<LayerId, LayerStatus>>({ imagery: initial, terrain: initial, buildings: initial })
-  const [metrics, setMetrics] = useState<SceneMetrics>({ fps: null, globeTiles: null, buildingTiles: null })
+  const [layers, setLayers] = useState(initialLayers)
+  const [metrics, setMetrics] = useState(initialMetrics)
   const [buildingsSeen, setBuildingsSeen] = useState(false)
-  const [presentation, setPresentation] = useState(defaultPresentation)
+  const [presentation, setPresentation] = useState(retryContext?.presentation ?? defaultPresentation)
   const [leg, setLeg] = useState('')
   const [legIds, setLegIds] = useState<string[]>([])
   const [guide, setGuide] = useState<RouteGuide | null>(null)
@@ -57,6 +72,16 @@ export function PilotApp() {
   const [cockpit, setCockpit] = useState(true)
   const [showHud, setShowHud] = useState(true)
   const [fullscreen, setFullscreen] = useState(false)
+  const [showMinimap, setShowMinimap] = useState(true)
+  const [mapAttempt, setMapAttempt] = useState(0)
+  const [viewRevision, setViewRevision] = useState(0)
+  const [acceptedMap, setAcceptedMap] = useState('')
+  const [arrivalRevision, setArrivalRevision] = useState(0)
+  const lastPlaybackState = useRef<PilotReading['state']>('idle')
+  const configurePilot = useEffectEvent((pilot: PilotCamera) => pilot.configure(presentation))
+  useEffect(() => {
+    if (history.state?.pilotMapRetry) history.replaceState({ ...history.state, pilotMapRetry: undefined }, '')
+  }, [])
 
   useEffect(() => {
     const abort = new AbortController()
@@ -66,13 +91,21 @@ export function PilotApp() {
       if (abort.signal.aborted || !host.current) return
       try {
         renderer = createPilotRenderer(host.current, token, {
+          observeTiles: true,
           layer: (id, status) => setLayers((prev) => prev[id] === status ? prev : { ...prev, [id]: status }),
           metrics: setMetrics, buildingVisible: () => setBuildingsSeen(true),
           renderError: () => setFatal('지도 렌더링이 중단되었습니다. 새로고침해 다시 시도하세요.'),
         })
-        rendererRef.current = renderer
-        pilot = new PilotCamera(engine, renderer, setReading)
+        setActiveRenderer(renderer)
+        pilot = new PilotCamera(engine, renderer, value => {
+          if (value.state === 'completed' && lastPlaybackState.current !== 'completed') {
+            setArrivalRevision(revision => revision + 1)
+          }
+          lastPlaybackState.current = value.state
+          setReading(value)
+        })
         pilot.planChanged()
+        configurePilot(pilot)
         session.current = pilot
         pilot.connect()
         void fetch('./egm96_15.gtx', { signal: abort.signal }).then(async (response) => {
@@ -91,10 +124,9 @@ export function PilotApp() {
       document.removeEventListener('visibilitychange', visibility)
       pilot?.destroy()
       renderer?.destroy()
-      rendererRef.current = null
       session.current = null
     }
-  }, [engine])
+  }, [engine, mapAttempt])
 
   useEffect(() => {
     const abort = new AbortController()
@@ -130,7 +162,7 @@ export function PilotApp() {
   const currentLeg = snap?.leg?.id
   const currentLegIndex = currentLeg ? legIds.indexOf(currentLeg) : -1
   const progress = guide && snap ? checkpointProgress(guide, snap) : null
-  useCheckpointMarkers(guide, progress, currentLeg, rendererRef, checkpointMode)
+  useCheckpointMarkers(guide, progress, currentLeg, activeRenderer, checkpointMode)
   const current = progress && progress.current >= progress.first ? guide?.visits[progress.current].waypoint : undefined
   const next = progress && progress.next !== null ? guide?.visits[progress.next].waypoint : undefined
   const segment = currentLeg && guide?.legs.get(currentLeg)
@@ -139,8 +171,16 @@ export function PilotApp() {
   const total = snap?.totalSeconds ?? 0
   const elapsed = snap?.elapsedSeconds ?? 0
   const percent = (snap?.progress ?? 0) * 100
+  const remaining = Math.max(0, total - elapsed)
+  const speed = snap?.leg?.plannedGroundSpeed
+  const viewKey = loaded === plan && !!guide ? `${plan}/${mapAttempt}/${viewRevision}` : ''
+  const initialMap = useMapPreparation(viewKey, layers, metrics.tileEvidence, !!reading?.applied && !explore)
+  const atArrival = state === 'completed' && !snap?.selectedLegId && !explore
+  const arrivalMap = useMapPreparation(atArrival && viewKey ? viewKey + '/arrival/' + arrivalRevision : '',
+    layers, metrics.tileEvidence, !!reading?.applied)
+  const mapReady = initialMap?.state === 'ready' || (!!viewKey && acceptedMap === viewKey)
   const ticks = useMemo(() => timelineLayout(guide, total), [guide, total])
-  const ready = !!token && !fatal && !planError && loaded === plan && !explore && !!reading?.applied &&
+  const ready = mapReady && !!token && !fatal && !planError && loaded === plan && !explore && !!reading?.applied &&
     [layers.imagery, layers.terrain].every((s) => s === 'ready' || s === 'tile-error')
   const message = fatal || planError || (!token && '실제 지도 재생에는 Cesium ion 토큰이 필요합니다.') ||
     (altitude?.reference === 'AMSL' && geoidError && 'EGM96 격자 오류 · AMSL 카메라 적용 보류') || reading?.message
@@ -191,6 +231,27 @@ export function PilotApp() {
     const settings = { ...presentation, ...change }
     setPresentation(settings)
     session.current?.configure(settings)
+    if (state === 'ready' && elapsed === 0 && (change.departure !== undefined || change.groundAglMeters !== undefined)) {
+      setViewRevision(value => value + 1)
+    }
+  }
+  function retryMap() {
+    if (layers.imagery === 'error') {
+      // Cesium caches the rejected ion imagery endpoint promise for this page.
+      history.replaceState({ ...history.state, pilotMapRetry: { plan, presentation } satisfies MapRetry }, '')
+      location.reload()
+      return
+    }
+    engine.reset()
+    setExplore(false)
+    setFatal('')
+    setGeoidError(false)
+    setReading(null)
+    setLayers(initialLayers)
+    setMetrics(initialMetrics)
+    setBuildingsSeen(false)
+    setActiveRenderer(null)
+    setMapAttempt(value => value + 1)
   }
   return <main className="pilot-screen" data-mode={presenting ? 'presentation' : 'playback'}>
     <div className="cesium-host" ref={host} aria-label="3D 재생 지도"
@@ -221,6 +282,10 @@ export function PilotApp() {
           <button aria-pressed={panel === 'diagnostics'} onClick={() => setPanel(panel === 'diagnostics' ? null : 'diagnostics')}>진단</button>
         </>}
         <button aria-pressed={cockpit} onClick={() => setCockpit(value => !value)}>조종석 창틀</button>
+        <button aria-pressed={showMinimap && showHud} onClick={() => {
+          if (!showHud) { setShowHud(true); setShowMinimap(true) }
+          else setShowMinimap(value => !value)
+        }}>미니맵</button>
         <button className="pilot-mode-primary" aria-pressed={presenting} onClick={() => {
           setPresenting(!presenting)
           setPanel(null)
@@ -235,19 +300,28 @@ export function PilotApp() {
       </nav>
     </header>
     {showHud && <section className="pilot-hud" aria-label="비행 정보">
-      <div className="pilot-summary">
+      <div className="pilot-hud-main"><div className="pilot-summary">
         <h2>{planTitle || '비행계획 준비 중'}</h2>
         <dl className="pilot-plan-facts">
           {data('계획 고도', presentationAltitude(altitude))}
           {data('현재 지점', current?.name ?? '—')}
           {data('구간 명칭', segmentTitle)}
+          {data('계획 속도', speed ? `${speed.value} ${speed.unit}` : '미제공')}
         </dl>
-      </div>
+      </div>{showMinimap && guide && snap && <RouteMiniMap guide={guide}
+        position={snap.position} cameraPosition={explore ? camera : undefined}
+        heading={reading?.applied || explore ? camera?.heading : undefined}
+        elapsed={elapsed} current={progress?.current ?? -1} next={progress?.next ?? null} />}</div>
       <dl className="pilot-next">
         {data('다음 체크포인트', next?.name ?? '—')}
         {data('도달·통과 / 전체', progress ? progress.passedCount + ' / ' + (progress.last - progress.first + 1) : '—')}
       </dl>
     </section>}
+    {initialMap && (!mapReady || (showHud && !presenting && state === 'ready' && !arrivalMap)) &&
+      <MapPreparationNotice preparation={initialMap} arrival={false}
+        retry={token && !mapReady && initialMap.state !== 'loading' ? retryMap : undefined}
+        proceed={initialMap.state === 'partial' && !mapReady ? () => setAcceptedMap(viewKey) : undefined} />}
+    {arrivalMap && showHud && <MapPreparationNotice preparation={arrivalMap} arrival />}
     {(message || (requested === customPlanId && !applied.plan)) &&
       <p className="pilot-error" role="alert">{message || applied.error || '적용된 사용자 계획이 없어 가상 샘플을 표시합니다.'}</p>}
 
@@ -262,6 +336,7 @@ export function PilotApp() {
           setExplore(false)
         }
         setGuide(null)
+        setViewRevision(value => value + 1)
         setPlanError('')
         setLoaded('')
         setPlan(e.target.value)
@@ -278,7 +353,7 @@ export function PilotApp() {
               : id}</option>
           })}
         </select>
-        <button disabled={!leg || !token || !!fatal || !!planError || loaded !== plan || explore}
+        <button disabled={!leg || !ready}
           onClick={() => session.current?.playLeg(leg)}>구간 재생</button>
       </div>
       <CheckpointControls guide={guide} progress={progress} mode={checkpointMode} onMode={setCheckpointMode} />
@@ -333,7 +408,7 @@ export function PilotApp() {
         {reading?.animation && data('연출 시간', reading.animation.seconds.toFixed(1) + ' / ' + reading.animation.totalSeconds + ' s')}
       </dl>
       <div className="pilot-timeline">
-        <div><label htmlFor="pilot-time">계획 경과</label><output htmlFor="pilot-time">{elapsed.toFixed(1)} / {total} s <span>{percent.toFixed(0)}%</span></output></div>
+        <div><label htmlFor="pilot-time">계획 경과</label><output htmlFor="pilot-time">{elapsed.toFixed(1)} / {total} s <small>· 남은 {remaining.toFixed(1)} s</small> <span>{percent.toFixed(0)}%</span></output></div>
         <div className="pilot-track">
           <input id="pilot-time" type="range" min="0" max={total || 1} step="any" value={elapsed}
             style={{ '--progress': percent + '%' } as CSSProperties}

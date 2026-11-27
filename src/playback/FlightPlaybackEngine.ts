@@ -24,6 +24,7 @@ export interface PlaybackSnapshot {
     progress: number
     durationSource: DurationSource
     plannedDistance: FlightLeg['plannedDistance']
+    plannedGroundSpeed: FlightLeg['plannedGroundSpeed']
     coordinateDistanceMeters: number
   } | null
   currentCheckpointId: string | null
@@ -224,6 +225,7 @@ export class FlightPlaybackEngine {
     snapshot.leg = {
       id: active.leg.id, elapsedSeconds: elapsed, durationSeconds: duration, progress, durationSource: active.durationSource,
       plannedDistance: active.leg.plannedDistance && { ...active.leg.plannedDistance }, coordinateDistanceMeters: active.path.distanceMeters,
+      plannedGroundSpeed: active.leg.plannedGroundSpeed && { ...active.leg.plannedGroundSpeed },
     }
     for (const stop of timeline.stops) {
       if (stop.seconds > this.elapsed) {

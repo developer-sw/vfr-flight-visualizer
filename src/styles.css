@@ -40,6 +40,27 @@
 .pilot-next div:first-child dd { font-size: clamp(1.05rem, 1.6vw, 1.45rem); color: #9cf2dc; font-weight: 700; margin-block: 0.25rem 0.45rem; overflow-wrap: anywhere; }
 .pilot-next div:last-child { display: flex; align-items: baseline; gap: 0.5rem; }
 .pilot-next div:last-child dd { font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+.pilot-hud-main { display: grid; gap: 0.55rem; max-width: min(28rem, 100%); }
+.pilot-minimap { width: min(19rem, 100%); margin: 0; padding: .55rem .65rem; border: 1px solid #3d5661; border-radius: .55rem; background: #101f2aee; }
+.pilot-minimap figcaption, .mini-key { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .25rem .5rem; font-size: .75rem; }
+.pilot-minimap small, .mini-key { color: var(--muted); }
+.pilot-minimap svg { display: block; width: 100%; max-height: 20vh; }
+.mini-north { fill: #b8cbd4; font-size: 12px; font-weight: 700; }
+.mini-remaining, .mini-covered { fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-width: 3; }
+.mini-remaining { stroke: #647b88; }
+.mini-covered { stroke: #73dda7; }
+.pilot-minimap [data-type] { fill: #b8cbd4; stroke: #142430; stroke-width: 1.4; }
+.pilot-minimap [data-type="departure"], .pilot-minimap [data-type="destination"] { fill: #d6ecff; }
+.mini-focus { fill: none; stroke: #ffd788; stroke-width: 1.7; }
+.mini-focus[data-state="next"] { stroke: #54f2dc; stroke-dasharray: 3 2; }
+.mini-position { fill: #fff; stroke: #123645; stroke-width: 1.5; }
+.pilot-map-loading { position: absolute; bottom: 205px; right: var(--pilot-inset); max-width: calc(100% - 2 * var(--pilot-inset)); padding: .6rem .8rem;
+  background: #101f2af5; border: 1px solid #49616e; border-radius: .55rem; font-size: .81rem; }
+.pilot-map-loading p { color: var(--accent); font-weight: 650; }
+.pilot-map-loading dl { display: flex; flex-wrap: wrap; gap: .4rem .8rem; margin-block: .35rem; color: var(--muted); }
+.pilot-map-loading dd { color: #eaf2f4; }
+.pilot-map-loading[data-map-state="failed"] p, .pilot-map-loading[data-map-state="partial"] p { color: #ffd788; }
+.pilot-timeline output small { color: var(--muted); font-size: inherit; }
 .pilot-panel { position: absolute; top: 86px; right: var(--pilot-inset); width: min(23rem, calc(100% - 2 * var(--pilot-inset))); max-height: calc(100% - 260px); overflow: auto; overscroll-behavior: contain; background: #0f1f2b; border: 1px solid #3c5260; border-radius: 0.7rem; padding: 0.85rem; }
 .pilot-panel-heading { display: flex; justify-content: space-between; align-items: center; }
 .pilot-panel h2 { font-size: 1rem; }
@@ -121,6 +142,8 @@
   .pilot-hud { top: 7rem; }
   .pilot-panel { top: 7rem; max-height: calc(100% - 300px); }
   .pilot-summary, .pilot-next { padding: 0.5rem 0.65rem; }
+  .pilot-hud-main { max-width: min(23rem, 100%); }
+  .pilot-map-loading { bottom: 225px; }
   .pilot-console .pilot-buttons { flex-wrap: wrap; }
   .editor-point { grid-template-columns: minmax(0, 1fr); row-gap: 0.4rem; }
 }

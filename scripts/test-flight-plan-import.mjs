@@ -5,6 +5,7 @@ import { mkdir, readFile } from 'node:fs/promises'
 import process from 'node:process'
 import { URL } from 'node:url'
 import { chromium } from 'playwright-core'
+import { verifyIntegration } from './test-pilot-integration.mjs'
 
 const host = new URL(process.argv[2] ?? 'http://localhost:4173')
 const browser = await chromium.launch({ channel: 'chrome', headless: false })
@@ -100,6 +101,12 @@ try {
   await button('진단').click()
   await field('방위 / 피치', '359.0°').waitFor()
   await page.getByRole('combobox', { name: /^배속/ }).selectOption('10')
+  const preflight = page.getByRole('region', { name: '초기 지도 준비' })
+  await preflight.locator('xpath=self::*[@data-map-state!="loading"]').waitFor({ timeout: 20000 })
+  const preparation = { state: await preflight.getAttribute('data-map-state'), milliseconds: Number(await preflight.getAttribute('data-map-ms')),
+    details: await preflight.innerText() }
+  assert.notEqual(preparation.state, 'failed', JSON.stringify(preparation))
+  if (preparation.state === 'partial') await button('지도 확인 후 계속').click()
   await button('발표 모드').click()
   await button('재생').click()
   await field('현재 지점', '가상 중앙').waitFor({ timeout: 25000 })
@@ -110,9 +117,12 @@ try {
   await button('일반 재생').click()
   await button('진단').click()
   await field('방위 / 피치', '270.0°').waitFor()
+  if (process.argv.includes('--integration')) {
+    await verifyIntegration({ page, browser, host, plan, preparation })
+  }
   assert.deepEqual(errors, [])
   console.log(JSON.stringify({ chrome: browser.version(), viewport, points: plan.waypoints.length, legs: plan.legs.length,
-    originalRows: plan.importRecords.length, cancelledWithoutChange: true, roundTrip: true, completed: true, pageErrors: errors.length }))
+    originalRows: plan.importRecords.length, cancelledWithoutChange: true, roundTrip: true, completed: true, preparation, pageErrors: errors.length }))
 } finally {
   await browser.close()
 }

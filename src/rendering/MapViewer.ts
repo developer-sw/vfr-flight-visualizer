@@ -1,5 +1,5 @@
 import { Color, createOsmBuildingsAsync, createWorldTerrainAsync, GridImageryProvider, ImageryLayer, Ion, Viewer } from 'cesium'
-import type { TerrainProvider } from 'cesium'
+import type { Cesium3DTileset, TerrainProvider } from 'cesium'
 import { createAerialImagery } from './ImageryProvider'
 
 import type { MapEvents } from './mapStatus'
@@ -48,6 +48,10 @@ export function createMapViewer(container: HTMLElement, token: string, updates: 
   let lastFrame = fpsStart
   let worst = 0
   let over100ms = 0
+  let aerialObserved = false
+  let terrainConnected = false
+  let buildings: Cesium3DTileset | undefined
+  let visibleBuildingFrame = false
 
   removeListeners.push(
     globe.tileLoadProgressEvent.addEventListener((queued: number) => { globeTiles = queued }),
@@ -67,6 +71,14 @@ export function createMapViewer(container: HTMLElement, token: string, updates: 
         buildingTiles,
         worstFrameMs: Math.round(worst),
         over100ms,
+        tileEvidence: updates.observeTiles ? {
+          observedAt: now,
+          aerialObserved,
+          terrainAtCamera: terrainConnected && Number.isFinite(globe.getHeight(viewer.camera.positionCartographic)),
+          globeSettled: globe.tilesLoaded,
+          buildingsSettled: buildings?.tilesLoaded ?? false,
+          buildingsVisible: visibleBuildingFrame,
+        } : undefined,
       })
       fpsStart = now
       frames = 0
@@ -74,10 +86,24 @@ export function createMapViewer(container: HTMLElement, token: string, updates: 
     }),
     scene.renderError.addEventListener(() => updates.renderError()),
   )
+  if (updates.observeTiles) {
+    removeListeners.push(scene.preUpdate.addEventListener(() => { visibleBuildingFrame = false }))
+  }
 
   if (token) {
     void createAerialImagery().then((provider) => {
       if (disposed) return
+      if (updates.observeTiles) {
+        const requestImage = provider.requestImage.bind(provider)
+        provider.requestImage = (...args) => {
+          const request = requestImage(...args)
+          if (aerialObserved) return request
+          return request?.then(image => {
+            if (image) aerialObserved = true
+            return image
+          })
+        }
+      }
       removeListeners.push(provider.errorEvent.addEventListener(() => updates.layer('imagery', 'tile-error')))
       viewer.imageryLayers.add(new ImageryLayer(provider))
       updates.layer('imagery', 'ready')
@@ -89,6 +115,7 @@ export function createMapViewer(container: HTMLElement, token: string, updates: 
       if (disposed) return
       removeListeners.push(provider.errorEvent.addEventListener(() => updates.layer('terrain', 'tile-error')))
       viewer.terrainProvider = provider
+      terrainConnected = true
       updates.layer('terrain', 'ready')
       updates.terrainReady?.(provider)
     }).catch(() => {
@@ -112,6 +139,10 @@ export function createMapViewer(container: HTMLElement, token: string, updates: 
           remove()
         })
         removeListeners.push(remove)
+      }
+      if (updates.observeTiles) {
+        buildings = tileset
+        removeListeners.push(tileset.tileVisible.addEventListener(() => { visibleBuildingFrame = true }))
       }
       buildingTiles = 0
       scene.primitives.add(tileset)

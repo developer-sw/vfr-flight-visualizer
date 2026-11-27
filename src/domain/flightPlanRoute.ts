@@ -5,7 +5,7 @@ export const durationToSeconds = { s: 1, min: 60 } as const
 export const speedToMetersPerSecond = { kt: 1852 / 3600, 'km/h': 1000 / 3600, 'm/s': 1 } as const
 const meanEarthRadiusMeters = 6_371_008.8
 
-export function horizontalDistanceMeters(start: Waypoint, end: Waypoint) {
+export function horizontalDistanceMeters(start: Pick<Waypoint, 'latitude' | 'longitude'>, end: Pick<Waypoint, 'latitude' | 'longitude'>) {
   if (start.latitude === end.latitude && (Math.abs(start.latitude) === 90 ||
       Math.abs(start.longitude - end.longitude) === 360)) return 0
   const radians = Math.PI / 180

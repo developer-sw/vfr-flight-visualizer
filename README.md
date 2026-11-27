@@ -46,7 +46,12 @@ S08 [1인칭 재생](http://localhost:5173/?mode=pilot)에서 기본 창틀과 �
 
 [비행계획 편집기](http://localhost:5173/?mode=editor)의 **경로 자료 가져오기**에서 KML과 정형 NAV LOG JSON 또는 참고 DATA HTML을 선택합니다. 지점명·좌표·고도·구간 순서를 확인하고 이름이 다른 지점을 연결한 뒤 **편집기에 적용**을 누르세요. 빠진 값은 편집기에서 채울 수 있습니다. 저장한 계획 JSON에는 원본 필드와 편집값이 함께 남습니다. [가상 예제와 지원 형식](docs/s09-flight-plan-import.md)
 
+## 통합 발표 재생
+
+S10 재생 화면에서 전체 경로 미니맵, 현재·다음 지점, 계획 속도와 남은 계획 시간을 확인할 수 있습니다. 계획을 적용하면 초기 카메라 시점의 지도 상태를 표시합니다. 영상·지형·건물을 확인하고 재생하며, 연결 실패 시 화면에서 지도를 다시 연결할 수 있습니다. [통합 흐름과 검증 기록](docs/s10-flight-integration.md)
+
 ## VWorld 3D 비교 화면
+
 
 개발 서버의 [VWorld 테스트](http://localhost:5173/vworld.html)는 같은 두 지점과 높이를 사용합니다. VWorld에 `http://localhost:5173/vworld-map.html`을 SDK 서비스 URL로 등록하고 3D 지도 API 개발키를 발급받으세요. `.env.local`에 `VITE_VWORLD_API_KEY`를 설정한 뒤 서버를 다시 시작하면 됩니다. 프로덕션 미리보기에서 VWorld를 실행할 때는 4173 포트의 SDK 주소도 키의 허용 범위에 포함되어야 합니다. [발급 및 비교 조건](docs/s01-3-vworld-validation.md)
 

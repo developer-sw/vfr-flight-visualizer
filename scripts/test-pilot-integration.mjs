@@ -1,0 +1,197 @@
+/* global document, performance, requestAnimationFrame */
+import assert from 'node:assert/strict'
+import console from 'node:console'
+import { URL } from 'node:url'
+
+const buttonOn = (page, name) => page.getByRole('button', { name, exact: true })
+const fieldOn = (page, name) => page.getByText(name, { exact: true }).locator('..').locator('dd')
+
+async function inspectMap(page, regionName) {
+  const region = page.getByRole('region', { name: regionName })
+  await region.locator('xpath=self::*[@data-map-state!="loading"]').waitFor({ timeout: 22000 })
+  return { state: await region.getAttribute('data-map-state'),
+    milliseconds: Number(await region.getAttribute('data-map-ms')), details: await region.innerText() }
+}
+
+async function permitPlayback(page) {
+  const result = await inspectMap(page, '초기 지도 준비')
+  assert.notEqual(result.state, 'failed', JSON.stringify(result))
+  if (result.state === 'partial') await buttonOn(page, '지도 확인 후 계속').click()
+  return result
+}
+
+function measureFrames(page, milliseconds) {
+  return page.evaluate(duration => new Promise(resolve => {
+    const start = performance.now()
+    let previous = start
+    let frames = 0
+    let maxMs = 0
+    let over100 = 0
+    function sample(now) {
+      if (now > previous) {
+        const frame = now - previous
+        frames++
+        maxMs = Math.max(maxMs, frame)
+        over100 += Number(frame >= 100)
+      }
+      previous = now
+      if (now - start < duration) requestAnimationFrame(sample)
+      else resolve({ fps: +(frames * 1000 / (now - start)).toFixed(1), maxMs: +maxMs.toFixed(1), over100 })
+    }
+    requestAnimationFrame(sample)
+  }), milliseconds)
+}
+
+async function enterFullscreen(page) {
+  const control = buttonOn(page, '전체화면')
+  for (let attempt = 0; attempt < 2 && await control.getAttribute('aria-pressed') !== 'true'; attempt++) {
+    await page.bringToFront()
+    await control.click()
+    try {
+      await page.waitForFunction(() => !!document.fullscreenElement, null, { timeout: 2000 })
+      return
+    } catch (error) {
+      if (attempt === 1) throw error
+    }
+  }
+  assert.ok(await page.evaluate(() => !!document.fullscreenElement))
+}
+
+export async function verifyIntegration({ page, browser, host, plan, preparation }) {
+  const cdp = await browser.newBrowserCDPSession()
+  const { gpu } = await cdp.send('SystemInfo.getInfo')
+  const url = mode => new URL('/?mode=' + mode, host).href
+  const screenshot = name => page.screenshot({ path: 'test-results/s10-' + host.port + '-' + name + '.png' })
+  const button = name => buttonOn(page, name)
+  const field = name => fieldOn(page, name)
+  const state = name => field('상태').filter({ hasText: name }).waitFor()
+  const mini = page.getByRole('figure', { name: '전체 경로 미니맵' })
+  const slider = page.getByRole('slider')
+  const position = mini.locator('.mini-position')
+  const rate = page.getByRole('combobox', { name: /^배속/ })
+  const synchronized = async (elapsed, visit) => {
+    assert.equal(Number(await slider.inputValue()), elapsed)
+    assert.equal(Number(await position.getAttribute('data-elapsed')), elapsed)
+    assert.equal(Number(await mini.locator('[data-state=current]').getAttribute('data-visit')), visit)
+  }
+  const arrival = await inspectMap(page, '도착 지도 준비')
+  const arrivalQueues = await field('지형·영상 / 건물 대기').innerText()
+  await synchronized(81, 3)
+  assert.equal(await position.getAttribute('data-heading'), '270.0')
+  assert.equal(await field('계획 속도').innerText(), '미제공')
+  await screenshot('arrival')
+  await button('패널 닫기').click()
+  await button('이전 지점').click()
+  await synchronized(45, 2)
+  await button('다음 지점').click()
+  await synchronized(81, 3)
+  await slider.focus()
+  await page.keyboard.press('Home')
+  await synchronized(0, 0)
+  assert.equal(await field('계획 속도').innerText(), '25 kt')
+  await button('설정').click()
+  await page.getByLabel('재생 구간').selectOption(plan.legs[1].id)
+  await rate.selectOption('1')
+  await button('구간 재생').click()
+  await button('일시정지').click()
+  await state('일시정지')
+  const held = await slider.inputValue()
+  assert.ok(Math.abs(Number(held) - Number(await position.getAttribute('data-elapsed'))) < 1e-6)
+  assert.equal(await mini.locator('[data-state=current]').getAttribute('data-visit'), '2')
+  await page.waitForTimeout(400)
+  assert.equal(await slider.inputValue(), held)
+  await button('재개').click()
+  await state('재생 중')
+  await rate.selectOption('60')
+  await state('완료')
+  await synchronized(81, 3)
+  await button('재생').click()
+  await state('재생 중')
+  await button('초기화').click()
+  await synchronized(0, 0)
+  await button('패널 닫기').click()
+  await enterFullscreen(page)
+  await button('발표 모드').click()
+  await button('조종석 창틀').click()
+  assert.equal(await page.locator('.cockpit-frame').count(), 0)
+  await button('조종석 창틀').click()
+  assert.equal(await page.locator('.cockpit-frame').count(), 1)
+  await screenshot('fhd-presentation')
+  await button('전체화면').click()
+  await page.waitForFunction(() => !document.fullscreenElement)
+
+  const sizes = [[1920, 1080], [2560, 1440]]
+  for (const [width, height] of sizes) {
+    await page.setViewportSize({ width, height })
+    for (const mode of ['일반 재생', '발표 모드']) {
+      await button(mode).click()
+      const layout = await page.evaluate(() => {
+        const bounds = selector => {
+          const { left, top, right, bottom } = document.querySelector(selector).getBoundingClientRect()
+          return { left, top, right, bottom }
+        }
+        return { header: bounds('.pilot-header'), console: bounds('.pilot-console'),
+          main: bounds('.pilot-summary'), next: bounds('.pilot-next'), map: bounds('.pilot-minimap'),
+          page: [document.documentElement.scrollWidth, document.documentElement.scrollHeight] }
+      })
+      assert.deepEqual(layout.page, [width, height])
+      for (const box of [layout.header, layout.console, layout.main, layout.next, layout.map]) {
+        assert.ok(box.top >= 0 && box.left >= 0 && box.right <= width && box.bottom <= height, JSON.stringify(layout))
+      }
+      assert.ok(layout.header.bottom < layout.main.top && layout.main.bottom < layout.map.top)
+      assert.ok(layout.map.bottom < layout.console.top && layout.next.bottom < layout.console.top)
+      assert.ok(layout.main.right <= layout.next.left)
+    }
+  }
+  await screenshot('qhd-presentation')
+
+  // Measure warmed playback on an existing real-map sample using comparable route positions.
+  await page.setViewportSize({ width: 1920, height: 1080 })
+  await page.goto(url('pilot'), { waitUntil: 'domcontentloaded' })
+  await enterFullscreen(page)
+  await page.waitForFunction(() => document.querySelector('.cesium-host canvas')?.width === 1920)
+  const samplePreparation = await permitPlayback(page)
+  await rate.selectOption('1')
+  await button('재생').click()
+  await page.waitForTimeout(5300)
+  await button('초기화').click()
+  const fps = {}
+  for (const visible of [false, true]) {
+    if ((await mini.count() === 1) !== visible) await button('미니맵').click()
+    assert.equal(await mini.count(), Number(visible))
+    await button('재생').click()
+    fps[visible ? 'oneXVisible' : 'oneXHidden'] = await measureFrames(page, 5000)
+    await button('초기화').click()
+  }
+  await rate.selectOption('20')
+  await button('재생').click()
+  fps.twentyXVisible = await measureFrames(page, 5000)
+  await button('초기화').click()
+  await button('전체화면').click()
+
+  // Inject a local test failure for only the imagery bootstrap request, then restore the real provider.
+  const recoveryPage = await browser.newPage({ viewport: { width: 1920, height: 1080 } })
+  const aerialEndpoint = 'https://api.cesium.com/v1/assets/2/endpoint*'
+  let failedRequests = 0
+  await recoveryPage.route(aerialEndpoint, route => { failedRequests++; return route.fulfill({ status: 503, body: '{}' }) })
+  await recoveryPage.goto(url('pilot'), { waitUntil: 'domcontentloaded' })
+  const failure = await inspectMap(recoveryPage, '초기 지도 준비')
+  assert.equal(failure.state, 'failed')
+  assert.ok(failedRequests > 0)
+  assert.equal(await buttonOn(recoveryPage, '재생').isDisabled(), true)
+  await buttonOn(recoveryPage, '설정').click()
+  await recoveryPage.getByLabel('이륙 연출').check()
+  await buttonOn(recoveryPage, '패널 닫기').click()
+  await recoveryPage.unroute(aerialEndpoint)
+  await Promise.all([
+    recoveryPage.waitForNavigation({ waitUntil: 'domcontentloaded' }),
+    buttonOn(recoveryPage, '지도 다시 연결').click(),
+  ])
+  const recovery = await permitPlayback(recoveryPage)
+  await fieldOn(recoveryPage, '시각적 단계').filter({ hasText: '출발 지상' }).waitFor()
+  await buttonOn(recoveryPage, '재생').click({ trial: true })
+  assert.equal(await recoveryPage.locator('.cesium-host canvas').count(), 1)
+  await recoveryPage.close()
+  console.log(JSON.stringify({ gpu: gpu.auxAttributes?.glRenderer, preparation, arrival, arrivalQueues,
+    samplePreparation, failure, recovery, failedRequests, fps, sizes }))
+}

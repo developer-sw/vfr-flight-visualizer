@@ -29,7 +29,7 @@ function position(point: Position): Position {
 }
 
 /** Compile the ordered WGS84 coordinates once. Angular interpolation uses a sphere. */
-export function compilePath(points: Waypoint[]) {
+export function compilePath(points: readonly Position[]) {
   const arcs: Arc[] = []
   const offsets = [0]
   let distanceMeters = 0

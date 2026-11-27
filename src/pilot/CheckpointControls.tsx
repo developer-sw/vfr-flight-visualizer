@@ -1,5 +1,4 @@
 import { memo, useEffect } from 'react'
-import type { RefObject } from 'react'
 import type { RouteGuide } from '../playback/timeline'
 import type { PilotRenderer } from './camera'
 import { checkpointMarkers } from './checkpoints'
@@ -29,15 +28,15 @@ const ProgressList = memo(function ProgressList({ guide, first, last, current, n
 type Progress = ReturnType<typeof checkpointProgress>
 
 export function useCheckpointMarkers(guide: RouteGuide | null, progress: Progress | null, legId: string | undefined,
-  renderer: RefObject<PilotRenderer | null>, mode: CheckpointMode) {
+  renderer: PilotRenderer | null, mode: CheckpointMode) {
   const first = progress?.first ?? 0
   const last = progress?.last ?? -1
   const current = progress?.current ?? -1
   const next = progress?.next ?? null
 
-  useEffect(() => { renderer.current?.setCheckpointRoute?.(guide) }, [renderer, guide])
+  useEffect(() => { renderer?.setCheckpointRoute?.(guide) }, [renderer, guide])
   useEffect(() => {
-    renderer.current?.updateCheckpointMarkers?.(guide ? checkpointMarkers(guide, { first, last, current, next }, legId, mode) : [])
+    renderer?.updateCheckpointMarkers?.(guide ? checkpointMarkers(guide, { first, last, current, next }, legId, mode) : [])
   }, [renderer, guide, first, last, current, next, legId, mode])
 }
 
