@@ -85,6 +85,26 @@ it('round-trips mixed units, ordered IDs, sources and notes without altering the
   expect(readPlanFile('{"schemaVersion":2}').issues[0]).toMatchObject({ code: 'unsupported-version' })
 })
 
+it('round-trips optional endpoint headings, defaults old JSON to auto, and rejects invalid explicit angles', () => {
+  const draft = toDraft(fixture)
+  expect(inspectDraft(draft).plan?.playbackSettings).not.toHaveProperty('takeoffHeadingDegrees')
+  draft.playbackSettings.takeoffHeadingDegrees = '359.5'
+  draft.playbackSettings.landingHeadingDegrees = '0'
+  const result = serializeFlightPlan(inspectDraft(draft).plan)
+  if (!result.ok) throw Error('Heading round trip failed')
+  const reloaded = readPlanFile(result.json).plan
+  expect(reloaded?.playbackSettings).toMatchObject({ takeoffHeadingDegrees: 359.5, landingHeadingDegrees: 0 })
+  expect(toDraft(reloaded!).playbackSettings.landingHeadingDegrees).toBe('0')
+  for (const text of ['', 'NaN', 'Infinity', '-1', '360', '999']) {
+    draft.playbackSettings.takeoffHeadingDegrees = text
+    expect(inspectDraft(draft)).toMatchObject({
+      plan: null, issues: expect.arrayContaining([expect.objectContaining({ path: 'playbackSettings.takeoffHeadingDegrees', severity: 'error' })]),
+    })
+  }
+  draft.playbackSettings.takeoffHeadingDegrees = undefined
+  expect(inspectDraft(draft).plan?.playbackSettings).toEqual({ ...fixture.playbackSettings, landingHeadingDegrees: 0 })
+})
+
 it('applies only valid plans, resets the engine route, and completes the custom checkpoint sequence', () => {
   const { draft, start, checkpoint, end } = enteredDraft()
   const checked = inspectDraft(draft)

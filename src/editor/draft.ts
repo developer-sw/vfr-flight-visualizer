@@ -1,5 +1,5 @@
 import { defaultPlanAltitude, FLIGHT_PLAN_SCHEMA_VERSION } from '../domain/flightPlan'
-import type { FlightLeg, FlightPlan, Quantity, Waypoint } from '../domain/flightPlan'
+import type { FlightLeg, FlightPlan, PresentationHeadings, Quantity, Waypoint } from '../domain/flightPlan'
 import { validateFlightPlan } from '../domain/flightPlanValidation'
 import { buildTimeline, type PlaybackIssue } from '../playback/timeline'
 
@@ -14,7 +14,13 @@ export type DraftLeg = Pick<FlightLeg, 'id' | 'fromWaypointId' | 'toWaypointId' 
   notes: string
 }
 
-export type PlanDraft = Omit<FlightPlan, 'waypoints' | 'legs'> & { waypoints: DraftPoint[]; legs: DraftLeg[] }
+export type HeadingField = keyof PresentationHeadings
+type DraftSettings = Omit<FlightPlan['playbackSettings'], HeadingField> & Partial<Record<HeadingField, string>>
+export type PlanDraft = Omit<FlightPlan, 'waypoints' | 'legs' | 'playbackSettings'> & {
+  waypoints: DraftPoint[]
+  legs: DraftLeg[]
+  playbackSettings: DraftSettings
+}
 
 export function newPoint(type: Waypoint['type']): DraftPoint {
   return { id: crypto.randomUUID(), type, name: '', latitude: '', longitude: '', source: { kind: 'user', label: '직접 입력' } }
@@ -44,8 +50,12 @@ export function newDraft(): PlanDraft {
 
 export function toDraft(plan: FlightPlan): PlanDraft {
   const copy = structuredClone(plan)
+  const { takeoffHeadingDegrees, landingHeadingDegrees, ...settings } = copy.playbackSettings
   return {
     ...copy,
+    playbackSettings: {
+      ...settings, takeoffHeadingDegrees: takeoffHeadingDegrees?.toString(), landingHeadingDegrees: landingHeadingDegrees?.toString(),
+    },
     waypoints: copy.waypoints.map(point => ({ ...point, latitude: String(point.latitude), longitude: String(point.longitude) })),
     legs: copy.legs.map(leg => {
       const fields = newLegValues(leg)
@@ -106,8 +116,13 @@ export function inspectPlan(input: unknown) {
 export function inspectDraft(draft: PlanDraft) {
   const quantity = (entry: Entry<string>) => ({ unit: entry.unit, value: number(entry.value) })
   const optional = (entry: Entry<string>) => entry.value.trim() ? quantity(entry) : undefined
+  const { takeoffHeadingDegrees, landingHeadingDegrees, ...settings } = draft.playbackSettings
+  const heading = (value?: string) => value === undefined ? undefined : number(value) ?? null
   return inspectPlan({
     ...draft,
+    playbackSettings: {
+      ...settings, takeoffHeadingDegrees: heading(takeoffHeadingDegrees), landingHeadingDegrees: heading(landingHeadingDegrees),
+    },
     waypoints: draft.waypoints.map(point => ({ ...point, latitude: number(point.latitude), longitude: number(point.longitude) })),
     legs: draft.legs.map(leg => ({
       ...leg, notes: leg.notes.trim() || undefined,

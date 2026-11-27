@@ -54,7 +54,13 @@ export type FlightLeg = {
   | { plannedDuration?: never; plannedGroundSpeed: Speed }
 )
 
-export interface PlaybackSettings {
+/** True-north visual headings. Omit either endpoint to follow its route course. */
+export interface PresentationHeadings {
+  takeoffHeadingDegrees?: number
+  landingHeadingDegrees?: number
+}
+
+export interface PlaybackSettings extends PresentationHeadings {
   speedMultiplier: number
   showCheckpointLabels: boolean
 }

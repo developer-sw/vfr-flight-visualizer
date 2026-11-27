@@ -37,6 +37,7 @@ export interface PlaybackEndpoint {
   altitude: NonNullable<PlaybackSnapshot['plannedAltitude']>
   otherAltitudeMeters: number
   stationary: boolean
+  heading: number
 }
 
 export class FlightPlaybackEngine {
@@ -84,18 +85,23 @@ export class FlightPlaybackEngine {
     if (!this.timeline) return null
     const first = this.timeline.legs[0]
     const last = this.timeline.legs[this.timeline.legs.length - 1]
+    const outbound = this.timeline.legs.find(({ path }) => path.distanceMeters > 0)?.path
+    const inbound = this.timeline.legs.findLast(({ path }) => path.distanceMeters > 0)?.path
+    const { takeoffHeadingDegrees, landingHeadingDegrees } = this.timeline.headings
     return {
       departure: {
         position: first.path.sample(0),
         altitude: { value: first.startMeters, unit: 'm', reference: first.leg.altitudeReference },
         otherAltitudeMeters: first.endMeters,
         stationary: first.path.distanceMeters === 0,
+        heading: takeoffHeadingDegrees ?? outbound?.courseDegrees(0, outbound.sample(0)) ?? 0,
       },
       arrival: {
         position: last.path.sample(1),
         altitude: { value: last.endMeters, unit: 'm', reference: last.leg.altitudeReference },
         otherAltitudeMeters: last.startMeters,
         stationary: last.path.distanceMeters === 0,
+        heading: landingHeadingDegrees ?? inbound?.courseDegrees(1, inbound.sample(1)) ?? 0,
       },
     }
   }

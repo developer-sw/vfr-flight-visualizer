@@ -22,6 +22,14 @@ export interface GroundCue {
   routeCamera: number
 }
 
+export const wrapHeading = (degrees: number) => ((degrees % 360) + 360) % 360
+export const shortestHeadingDelta = (from: number, to: number) => wrapHeading(to - from + 180) - 180
+const smooth = (t: number) => t * t * (3 - 2 * t)
+
+export function interpolateHeading(from: number, to: number, progress: number) {
+  return wrapHeading(from + shortestHeadingDelta(from, to) * smooth(progress))
+}
+
 export function groundCue(endpoint: PlaybackEndpoint, ground: number, groundAgl: number, geoid?: HeightLookup) {
   const routeCamera = resolveHeight(endpoint.altitude, endpoint.position, geoid, () => ground)
   if (routeCamera === undefined) return 'vertical-reference'
@@ -39,7 +47,8 @@ export class EndpointAnimation {
   private lastFrame: number | undefined
   paused = false
 
-  constructor(readonly kind: EndpointKind, readonly cue: GroundCue, readonly duration: number) {}
+  constructor(readonly kind: EndpointKind, readonly cue: GroundCue, readonly duration: number,
+    private readonly turn?: { from: number; to: number }) {}
 
   step(now: number) {
     if (this.paused) return
@@ -56,11 +65,14 @@ export class EndpointAnimation {
   get progress() { return this.elapsed / this.duration }
 
   get height() {
-    const t = this.progress
-    const eased = t * t * (3 - 2 * t)
+    const eased = smooth(this.progress)
     const airborne = this.kind === 'departure' ? eased : 1 - eased
     if (airborne === 0) return this.cue.groundCamera
     if (airborne === 1) return this.cue.routeCamera
     return this.cue.groundCamera + (this.cue.routeCamera - this.cue.groundCamera) * airborne
+  }
+
+  get heading() {
+    return this.turn ? interpolateHeading(this.turn.from, this.turn.to, Math.min(this.progress * 2, 1)) : undefined
   }
 }

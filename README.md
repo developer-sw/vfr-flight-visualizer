@@ -38,6 +38,10 @@ S06은 **지도 지점** 선택과 **이전·다음 지점** 이동을 제공합
 
 S07 [비행계획 편집](http://localhost:5173/?mode=editor)에서 새 계획을 만들거나 샘플·JSON을 열 수 있습니다. **검증 후 재생**으로 현재 탭에 적용하고, 다시 사용할 계획은 **JSON 저장**으로 보관합니다. [입력 방법과 검증 기록](docs/s07-flight-plan-editor.md)
 
+S08 [1인칭 재생](http://localhost:5173/?mode=pilot)에서 기본 창틀과 타임라인을 사용하고, **발표 모드**로 화면을 간소화할 수 있습니다. 계획·이착륙 설정과 지도 진단은 헤더에서 엽니다. [발표 조작과 검증 기록](docs/s08-presentation-ui.md)
+
+**계획 편집 → 이착륙 시점 방향**에서 이륙·착륙 헤딩을 각각 자동 또는 직접 설정할 수 있습니다. 직접 지정한 진북 기준 헤딩은 JSON에 저장됩니다.
+
 ## VWorld 3D 비교 화면
 
 개발 서버의 [VWorld 테스트](http://localhost:5173/vworld.html)는 같은 두 지점과 높이를 사용합니다. VWorld에 `http://localhost:5173/vworld-map.html`을 SDK 서비스 URL로 등록하고 3D 지도 API 개발키를 발급받으세요. `.env.local`에 `VITE_VWORLD_API_KEY`를 설정한 뒤 서버를 다시 시작하면 됩니다. 프로덕션 미리보기에서 VWorld를 실행할 때는 4173 포트의 SDK 주소도 키의 허용 범위에 포함되어야 합니다. [발급 및 비교 조건](docs/s01-3-vworld-validation.md)

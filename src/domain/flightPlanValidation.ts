@@ -166,7 +166,7 @@ function createReader(issues: ValidationIssue[]) {
 
   function playbackSettings(value: unknown): PlaybackSettings | undefined {
     const path = 'playbackSettings'
-    const data = object(value, path, ['speedMultiplier', 'showCheckpointLabels'])
+    const data = object(value, path, ['speedMultiplier', 'showCheckpointLabels', 'takeoffHeadingDegrees', 'landingHeadingDegrees'])
     if (!data) return
     const speedMultiplier = number(data.speedMultiplier, `${path}.speedMultiplier`, 0, Infinity, false)
     const showCheckpointLabels = data.showCheckpointLabels
@@ -175,7 +175,17 @@ function createReader(issues: ValidationIssue[]) {
         `${path}.showCheckpointLabels`, 'true 또는 false를 입력하세요.')
       return
     }
-    if (speedMultiplier !== undefined) return { speedMultiplier, showCheckpointLabels }
+    if (speedMultiplier === undefined) return
+    const settings: PlaybackSettings = { speedMultiplier, showCheckpointLabels }
+    for (const field of ['takeoffHeadingDegrees', 'landingHeadingDegrees'] as const) {
+      if (data[field] === undefined) continue
+      const fieldPath = path + '.' + field
+      const heading = number(data[field], fieldPath, 0, Infinity)
+      if (heading === undefined) continue
+      if (heading >= 360) error('out-of-range', fieldPath, '헤딩은 0° 이상 360° 미만이어야 합니다.')
+      else settings[field] = heading
+    }
+    return settings
   }
 
   return { error, object, list, text, source, waypoint, leg, playbackSettings }

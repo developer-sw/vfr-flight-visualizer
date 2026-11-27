@@ -1,4 +1,4 @@
-import type { FlightLeg, FlightPlan, ValidationIssue, Waypoint } from '../domain/flightPlan'
+import type { FlightLeg, FlightPlan, PresentationHeadings, ValidationIssue, Waypoint } from '../domain/flightPlan'
 import { distanceToMeters, durationToSeconds, speedToMetersPerSecond } from '../domain/flightPlanRoute'
 import { compilePath } from './route'
 
@@ -22,6 +22,7 @@ export interface PlaybackTimeline {
   stops: { id: string; seconds: number }[]
   totalSeconds: number
   guide: RouteGuide
+  headings: PresentationHeadings
 }
 
 export interface RouteVisit {
@@ -97,5 +98,9 @@ export function buildTimeline(plan: FlightPlan, issues: PlaybackIssue[]): Playba
     totalSeconds = end
     if (points[points.length - 1].type !== 'via') stops.push({ id: leg.toWaypointId, seconds: end })
   }
-  return { legs, stops, totalSeconds, guide: { visits, legs: guideLegs, showLabels: plan.playbackSettings.showCheckpointLabels } }
+  const { takeoffHeadingDegrees, landingHeadingDegrees, showCheckpointLabels } = plan.playbackSettings
+  return {
+    legs, stops, totalSeconds, guide: { visits, legs: guideLegs, showLabels: showCheckpointLabels },
+    headings: { takeoffHeadingDegrees, landingHeadingDegrees },
+  }
 }

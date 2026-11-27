@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { FlightPlaybackEngine } from '../src/playback/FlightPlaybackEngine'
 import { PilotCamera, type CameraPose, type PilotReading, type PilotRenderer } from '../src/pilot/camera'
 import { readEgm96, resolveHeight } from '../src/pilot/height'
-import { defaultPresentation } from '../src/pilot/presentation'
+import { defaultPresentation, interpolateHeading, shortestHeadingDelta } from '../src/pilot/presentation'
 
 const plan = JSON.parse(readFileSync(new URL('../public/samples/synthetic-lakefront.json', import.meta.url), 'utf8'))
 const bytes = readFileSync(new URL('../public/egm96_15.gtx', import.meta.url))
@@ -176,6 +176,74 @@ describe('pilot camera integration with the S03 engine', () => {
 
 describe('presentation endpoints', () => {
   const settings = { ...defaultPresentation, departure: true, arrival: true, departureSeconds: 2, arrivalSeconds: 2 }
+
+  it('uses the first and last moving legs for automatic headings when the endpoint legs are stationary', () => {
+    const input = structuredClone(plan)
+    const [first, last] = input.legs
+    const start = input.waypoints[0]
+    const end = input.waypoints.at(-1)
+    input.waypoints.push({ ...start, type: 'checkpoint', id: 'start-hold' }, { ...end, type: 'checkpoint', id: 'end-hold' })
+    input.legs = [
+      { ...first, id: 'lead', toWaypointId: 'start-hold', endAltitude: first.startAltitude },
+      { ...first, fromWaypointId: 'start-hold' }, { ...last, toWaypointId: 'end-hold' },
+      { ...last, id: 'trail', fromWaypointId: 'end-hold', viaWaypointIds: [], startAltitude: last.endAltitude },
+    ]
+    const { engine } = setup(input)
+    const ends = engine.getEndpoints()!
+    const { engine: baseline } = setup()
+    expect(ends.departure).toMatchObject({ stationary: true, heading: baseline.getEndpoints()?.departure.heading })
+    expect(ends.arrival).toMatchObject({ stationary: true, heading: baseline.getEndpoints()?.arrival.heading })
+  })
+
+  it('takes the short path across north in both directions', () => {
+    expect(shortestHeadingDelta(359, 1)).toBe(2)
+    expect(shortestHeadingDelta(1, 359)).toBe(-2)
+    expect(interpolateHeading(359, 1, 0.5)).toBe(0)
+    expect(interpolateHeading(1, 359, 0.5)).toBe(0)
+  })
+
+  it('holds independent manual headings and blends routes through pause, replay and seek', () => {
+    const input = structuredClone(plan)
+    input.playbackSettings.takeoffHeadingDegrees = 15
+    input.playbackSettings.landingHeadingDegrees = 270
+    const { session, tick, engine, readings } = setup(input)
+    session.configure(settings)
+    expect(tick(0).heading).toBe(15)
+    session.play()
+    tick(500)
+    expect(tick(500).heading).toBe(15)
+    session.pause()
+    session.look(50, 0)
+    expect(tick(500).heading).toBe(23)
+    session.center()
+    expect(tick(500).heading).toBe(15)
+    session.play()
+    tick(0)
+    tick(1000)
+    tick(450)
+    const handoff = tick(50)
+    expect(engine.getSnapshot().elapsedSeconds).toBe(0)
+    expect(shortestHeadingDelta(15, handoff.heading)).toBeCloseTo(-5)
+    session.seekFromSlider(329.5)
+    const preLanding = tick(0).heading
+    const arrivalStart = tick(500)
+    expect(readings.at(-1)?.phase).toBe('arrival-animation')
+    expect(arrivalStart.heading).toBeCloseTo(preLanding)
+    const blended = tick(500).heading
+    expect(shortestHeadingDelta(preLanding, blended)).toBeCloseTo(shortestHeadingDelta(preLanding, 270) / 2)
+    expect(tick(500).heading).toBe(270)
+    expect(tick(1000).heading).toBe(270)
+    expect(tick(500).heading).toBe(270)
+    session.play()
+    expect(tick(0).heading).toBe(15)
+    session.seekFromSlider(330)
+    expect(tick(0).heading).toBe(270)
+    session.configure(defaultPresentation)
+    session.reset()
+    expect(tick(0).heading).toBeCloseTo(engine.getSnapshot().courseDegrees!)
+    session.seekFromSlider(330)
+    expect(tick(0).heading).toBeCloseTo(engine.getSnapshot().courseDegrees!)
+  })
 
   it('runs a full presentation with a stable route clock, continuous heights and a held landing pose', () => {
     const input = structuredClone(plan)

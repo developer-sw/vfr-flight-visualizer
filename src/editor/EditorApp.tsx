@@ -5,7 +5,7 @@ import type { DataSource, Waypoint } from '../domain/flightPlan'
 import { serializeFlightPlan } from '../domain/flightPlanJson'
 import type { PlaybackIssue } from '../playback/timeline'
 import { insertPoint, inspectDraft, moveItem, newDraft, newLeg, removePoint, toDraft } from './draft'
-import type { DraftLeg, PlanDraft } from './draft'
+import type { DraftLeg, HeadingField, PlanDraft } from './draft'
 import { readAppliedPlan, readPlanFile, samples, storeAppliedPlan } from './planFiles'
 
 const pointTypes: Record<Waypoint['type'], string> = { departure: '출발지', checkpoint: '체크포인트', via: '경유점', destination: '목적지' }
@@ -170,6 +170,20 @@ export function EditorApp() {
     </select>)
   }
 
+  function headingFields(key: HeadingField, label: string) {
+    const value = draft.playbackSettings[key]
+    const update = (text: string | undefined) =>
+      edit({ ...draft, playbackSettings: { ...draft.playbackSettings, [key]: text } })
+    return <>
+      {field(key + '.mode', label + ' 방향', <select value={value === undefined ? 'auto' : 'manual'}
+        onChange={event => update(event.target.value === 'manual' ? '' : undefined)}>
+        <option value="auto">자동</option><option value="manual">직접 설정</option>
+      </select>)}
+      {field('playbackSettings.' + key, label + ' 헤딩 (°)', <input value={value ?? ''} disabled={value === undefined}
+        inputMode="decimal" onChange={event => update(event.target.value)} />)}
+    </>
+  }
+
   return <main className="editor-shell">
     <header className="editor-header">
       <div><h1>비행계획 편집</h1><p className="metadata">교육 발표용 가상 시각화 · 실제 항법에 사용할 수 없습니다.</p></div>
@@ -215,9 +229,18 @@ export function EditorApp() {
       </div>
     </section>
 
+    <section className="panel">
+      <h2>이착륙 시점 방향</h2>
+      <p className="metadata">지상 연출의 진북 기준 카메라 방향입니다. 0° 북 · 90° 동 · 180° 남 · 270° 서</p>
+      <div className="editor-grid">
+        {headingFields('takeoffHeadingDegrees', '이륙')}
+        {headingFields('landingHeadingDegrees', '착륙')}
+      </div>
+    </section>
+
     <section className="panel" id="edit-waypoints">
       <h2>지점 목록</h2>
-      <p className="metadata">지점 목록의 표시 순서와 재생 구간 순서를 각각 설정할 수 있습니다. 지점을 삭제하면 해당 지점에 연결된 구간을 확인하세요.</p>
+      <p className="metadata">명칭·유형·위도·경도는 필수입니다. 이 목록의 표시 순서와 구간의 재생 순서는 각각 설정합니다.</p>
       <div className="editor-actions">
         <label>추가할 지점 유형 <select value={addType} onChange={event => setAddType(event.target.value as Waypoint['type'])}>
           <Options values={waypointTypes} labels={pointTypes} />
@@ -227,11 +250,9 @@ export function EditorApp() {
       {draft.waypoints.map((point, index) => {
         const path = 'waypoints[' + index + ']'
         const title = '지점 ' + (index + 1)
-        return <fieldset key={point.id} id={'edit-' + path}>
+        const sourceHasError = issues.some(issue => issue.path.startsWith(path + '.source') && issue.severity === 'error')
+        return <fieldset className="editor-point" key={point.id} id={'edit-' + path}>
           <legend>{title} · {point.name || pointTypes[point.type]}</legend>
-          <OrderButtons name={title} index={index} size={draft.waypoints.length}
-            move={offset => edit({ ...draft, waypoints: moveItem(draft.waypoints, index, offset) })}
-            remove={() => edit(removePoint(draft, point.id))} />
           <div className="editor-grid">
             {input(path + '.name', '지점 명칭', point.name, name => updatePoint(index, { name }))}
             {field(path + '.type', '지점 유형', <select value={point.type}
@@ -240,15 +261,21 @@ export function EditorApp() {
             </select>)}
             {input(path + '.latitude', '위도 (WGS84 °)', point.latitude, latitude => updatePoint(index, { latitude }), true)}
             {input(path + '.longitude', '경도 (WGS84 °)', point.longitude, longitude => updatePoint(index, { longitude }), true)}
-            {sourceFields(path + '.source', point.source, source => updatePoint(index, { source }))}
           </div>
+          <OrderButtons name={title} index={index} size={draft.waypoints.length}
+            move={offset => edit({ ...draft, waypoints: moveItem(draft.waypoints, index, offset) })}
+            remove={() => edit(removePoint(draft, point.id))} />
+          <details className="editor-point-details" open={sourceHasError || undefined}>
+            <summary>출처 세부 정보</summary>
+            <div className="editor-grid">{sourceFields(path + '.source', point.source, source => updatePoint(index, { source }))}</div>
+          </details>
         </fieldset>
       })}
     </section>
 
     <section className="panel" id="edit-legs">
       <h2>재생 구간</h2>
-      <p className="metadata">위에서 아래 순으로 재생합니다. 계획 시간을 입력하면 그 시간을 사용하고, 비어 있으면 거리와 계획 속도로 산출합니다.</p>
+      <p className="metadata">위에서 아래 순으로 재생합니다. 연결 지점과 시작·종료 고도를 입력하세요. 시간이나 속도가 필요하며 원본 계획 거리와 메모는 선택입니다.</p>
       <div className="editor-actions"><button onClick={() => edit({
         ...draft, legs: [...draft.legs, newLeg(draft.legs.at(-1)?.toWaypointId)],
       })}>구간 추가</button></div>

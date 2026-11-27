@@ -3,7 +3,7 @@ import type { Position } from '../playback/route'
 import type { RouteGuide } from '../playback/timeline'
 import type { CheckpointMarker } from './checkpoints'
 import { resolveHeight, type HeightLookup } from './height'
-import { defaultPresentation, EndpointAnimation, groundCue } from './presentation'
+import { defaultPresentation, EndpointAnimation, groundCue, shortestHeadingDelta, wrapHeading } from './presentation'
 import type { EndpointKind, GroundCue, PresentationPhase, PresentationSettings } from './presentation'
 
 export interface CameraPose extends Position {
@@ -37,7 +37,6 @@ export interface PilotReading {
   animation: { seconds: number; totalSeconds: number } | null
 }
 
-const wrap = (degrees: number) => ((degrees % 360) + 360) % 360
 const cueMessages = {
   pending: '지형 높이 조회 중',
   'terrain-error': '지형 높이를 확인할 수 없어 지상 연출을 생략합니다.',
@@ -204,7 +203,8 @@ export class PilotCamera {
     if (typeof cue === 'string') {
       this.arrivalNotice = cue === 'pending' ? '목적지 지형 높이를 기다리는 중이어서 도착 연출을 생략했습니다.' : cueMessages[cue]
     } else if (mode !== 'seek') {
-      this.motion = new EndpointAnimation('arrival', cue, this.settings.arrivalSeconds)
+      const target = this.endpoints?.arrival.heading ?? this.heading
+      this.motion = new EndpointAnimation('arrival', cue, this.settings.arrivalSeconds, { from: this.heading, to: target })
       if (mode === 'paused') this.motion.setPaused(true)
       if (now !== undefined) this.motion.step(now)
     } else this.landed = cue
@@ -247,7 +247,7 @@ export class PilotCamera {
 
   look(dx: number, dy: number) {
     if (this.exploring || !Number.isFinite(dx) || !Number.isFinite(dy)) return
-    this.yaw = wrap(this.yaw + dx * 0.16)
+    this.yaw = wrapHeading(this.yaw + dx * 0.16)
     this.pitch = Math.min(80, Math.max(-75, this.pitch - dy * 0.16))
   }
 
@@ -299,15 +299,19 @@ export class PilotCamera {
         message ||= plannedAltitude.reference === 'AMSL' ? 'EGM96 변환 대기 또는 자료 오류' :
           this.renderer.groundError?.(position) ? '지형 높이 조회 실패 · 재시도 중' : '해당 위치의 지형 높이 대기'
       } else {
+        const cueHeading = phase === 'ground-start' || phase === 'departure-animation'
+          ? this.endpoints?.departure.heading
+          : phase === 'ground-end' ? this.endpoints?.arrival.heading : this.motion?.heading
         const target = courseDegrees ?? (this.snap ? 0 : this.heading)
-        if (this.snap) this.heading = target
+        if (cueHeading !== undefined) this.heading = cueHeading
+        else if (this.snap) this.heading = target
         else if (snapshot.state === 'playing') {
-          const delta = wrap(target - this.heading + 180) - 180
+          const delta = shortestHeadingDelta(this.heading, target)
           const limit = 100 * dt
-          this.heading = wrap(this.heading + Math.max(-limit, Math.min(limit, delta)))
+          this.heading = wrapHeading(this.heading + Math.max(-limit, Math.min(limit, delta)))
         }
         this.snap = false
-        const pose = { ...position, ellipsoidMeters: height, heading: wrap(this.heading + this.yaw), pitch: -4 + this.pitch }
+        const pose = { ...position, ellipsoidMeters: height, heading: wrapHeading(this.heading + this.yaw), pitch: -4 + this.pitch }
         const last = this.previousPose
         if (!last || last.latitude !== pose.latitude || last.longitude !== pose.longitude ||
             last.ellipsoidMeters !== height || last.heading !== pose.heading || last.pitch !== pose.pitch) {
