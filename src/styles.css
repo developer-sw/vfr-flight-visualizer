@@ -35,6 +35,32 @@
 .checkpoint-list [data-state="next"] { color: #54f2dc; }
 .checkpoint-list [data-state="current"] { color: #ffd788; }
 .checkpoint-list [data-state="passed"] { color: var(--muted); }
+.editor-shell { max-width: 105rem; margin: auto; padding: clamp(1rem, 3vw, 3rem); }
+.editor-header { display: flex; justify-content: space-between; align-items: start; gap: 1rem; flex-wrap: wrap; }
+.editor-shell h1 { font-size: 1.8rem; }
+.editor-shell > .panel { margin-block: 0.9rem; }
+.editor-actions { display: flex; align-items: center; gap: 0.55rem; flex-wrap: wrap; }
+.editor-toolbar { padding: 1rem 0 0.5rem; }
+.editor-actions button, .editor-shell select, .editor-shell input:not([type="checkbox"]):not([type="file"]) { color: inherit; font: inherit; border: 1px solid #526976; background: #10212d; border-radius: 0.35rem; padding: 0.4rem 0.6rem; }
+.editor-actions .editor-primary { background: #236556; border-color: var(--accent); }
+.editor-field input[aria-invalid], .editor-field select[aria-invalid] { border-color: #ffaa98; }
+.editor-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 0.7rem 1rem; align-items: start; }
+.editor-field { min-width: 0; display: grid; gap: 0.3rem; }
+.editor-field label { font-size: 0.875rem; }
+.editor-field input, .editor-field select { min-width: 0; width: 100%; }
+.editor-shell fieldset { margin: 0.75rem 0 0; padding: 0.8rem; border: 1px solid var(--line); border-radius: 0.5rem; min-width: 0; }
+.editor-shell fieldset > .editor-actions { margin-bottom: 0.65rem; }
+.editor-shell section > .editor-actions, .editor-via { margin-top: 0.65rem; }
+.editor-quantity { display: grid; grid-template-columns: minmax(0, 1fr) minmax(5.3rem, auto); gap: 0.45rem; }
+.editor-quantity .editor-messages { grid-column: 1 / -1; }
+.editor-via { display: flex; gap: 0.6rem; align-items: end; }
+.editor-via .editor-field { flex: 1; }
+.editor-file { display: inline-flex; gap: 0.3rem; align-items: center; flex-wrap: wrap; }
+.editor-notice, .editor-timing { margin: 0.55rem 0; color: var(--accent); }
+.editor-messages { font-size: 0.8rem; line-height: 1.5; color: #f1cf8e; }
+.editor-messages [data-severity="error"], .editor-messages[data-severity="error"] { color: #ffaa98; }
+.editor-messages a { color: inherit; }
+.pilot-buttons select { min-width: 0; max-width: 68%; }
 body { margin: 0; }
 button { font: inherit; }
 button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }

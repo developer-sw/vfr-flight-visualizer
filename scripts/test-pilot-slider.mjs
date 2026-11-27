@@ -21,7 +21,8 @@ try {
   const slider = page.getByRole('slider')
   const field = label => page.getByText(label, { exact: true }).locator('..').locator('dd')
   const waitForField = (label, text) => field(label).filter({ hasText: text }).waitFor({ timeout: 10000 })
-  const pose = () => page.locator('.camera-reading').first().locator('dd').allTextContents()
+  const pose = () => Promise.all(['상태', '현재 구간', '계획 고도', '카메라 위도·경도', '카메라 타원체 높이',
+    '지형 타원체 높이', '방위 / 피치'].map(name => field(name).textContent()))
   await button('재생').click({ trial: true })
   assert.equal(await page.locator('.cesium-host canvas').count(), 1)
   assert.equal(Number(await slider.getAttribute('max')), total)

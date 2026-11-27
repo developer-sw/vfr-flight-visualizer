@@ -8,6 +8,7 @@ import type { LayerId, LayerStatus, SceneMetrics } from '../rendering/mapStatus'
 import type { RouteGuide } from '../playback/timeline'
 import type { CheckpointMode } from './checkpoints'
 import { CheckpointControls } from './CheckpointControls'
+import { customPlanId, readAppliedPlan, samples } from '../editor/planFiles'
 
 const token = import.meta.env.VITE_CESIUM_ION_TOKEN?.trim() ?? ''
 const initial = token ? 'loading' : 'missing-token'
@@ -19,13 +20,20 @@ const phases: Record<PresentationPhase, string> = {
   'arrival-animation': '착륙 연출', 'ground-end': '도착 지상',
 }
 
+function appliedPlan() {
+  try { return readAppliedPlan(sessionStorage) }
+  catch { return { plan: null, error: '이 탭의 적용 계획을 읽을 수 없습니다.' } }
+}
+
 export function PilotApp() {
   const [engine] = useState(() => new FlightPlaybackEngine())
   const host = useRef<HTMLDivElement>(null)
   const session = useRef<PilotCamera | null>(null)
   const rendererRef = useRef<PilotRenderer | null>(null)
   const drag = useRef<{ id: number; x: number; y: number } | null>(null)
-  const [plan, setPlan] = useState('synthetic-lakefront')
+  const [applied] = useState(appliedPlan)
+  const requested = new URLSearchParams(location.search).get('plan')
+  const [plan, setPlan] = useState<string>(requested === customPlanId && applied.plan ? customPlanId : samples[0].id)
   const [loaded, setLoaded] = useState('')
   const [planError, setPlanError] = useState('')
   const [fatal, setFatal] = useState('')
@@ -81,9 +89,13 @@ export function PilotApp() {
 
   useEffect(() => {
     const abort = new AbortController()
-    void fetch('./samples/' + plan + '.json', { signal: abort.signal }).then(async (response) => {
+    async function readPlan(): Promise<unknown> {
+      if (plan === customPlanId) return applied.plan
+      const response = await fetch('./samples/' + plan + '.json', { signal: abort.signal })
       if (!response.ok) throw new Error()
-      const data: unknown = await response.json()
+      return response.json()
+    }
+    void readPlan().then(data => {
       if (abort.signal.aborted) return
       const result = engine.load(data)
       session.current?.planChanged()
@@ -98,12 +110,14 @@ export function PilotApp() {
       setPlanError(result.issues.filter((i) => i.severity === 'error').map((i) => i.message).join(' '))
     }).catch(() => { if (!abort.signal.aborted) setPlanError('가상 계획을 불러올 수 없습니다.') })
     return () => abort.abort()
-  }, [plan, engine])
+  }, [plan, engine, applied])
 
   const snap = reading?.snapshot
   const camera = reading?.camera
   const altitude = snap?.plannedAltitude
   const state = reading?.state ?? 'idle'
+  const currentLeg = snap?.leg?.id
+  const currentLegIndex = currentLeg ? legIds.indexOf(currentLeg) : -1
   const ready = !!token && !fatal && !planError && loaded === plan && !explore && !!reading?.applied &&
     [layers.imagery, layers.terrain].every((s) => s === 'ready' || s === 'tile-error')
   const message = fatal || planError || (!token && '실제 지도 재생에는 Cesium ion 토큰이 필요합니다.') ||
@@ -131,21 +145,27 @@ export function PilotApp() {
       onLostPointerCapture={() => { drag.current = null }}
     />
     <aside className="panel pilot-panel">
-      <nav className="renderer-nav"><a href="./">Cesium 테스트</a><a href="./vworld.html">VWorld 테스트</a></nav>
+      <nav className="renderer-nav"><a href="./?mode=editor">계획 편집</a><a href="./">Cesium 테스트</a><a href="./vworld.html">VWorld 테스트</a></nav>
       <h1>1인칭 자동 재생</h1>
       <label>가상 계획 <select value={plan} onChange={(e) => {
         session.current?.pause()
+        if (explore) {
+          session.current?.explore(false)
+          setExplore(false)
+        }
         setGuide(null)
         setPlanError('')
         setLoaded('')
         setPlan(e.target.value)
       }}>
-        <option value="synthetic-lakefront">도심 호숫가 · AMSL</option>
-        <option value="synthetic-inland">도심 육상 · AMSL</option>
-        <option value="synthetic-flight-plan">해상 경유점 · AGL</option>
+        {samples.map(sample => <option key={sample.id} value={sample.id}>{sample.label}</option>)}
+        {applied.plan && <option value={customPlanId}>{applied.plan.name} · 사용자 계획</option>}
       </select></label>
       <p className="metadata">교육 발표용 시각화 · 실제 항법에 사용할 수 없습니다.</p>
       {message && <p className="pilot-error" role="alert">{message}</p>}
+      {requested === customPlanId && !applied.plan && <p className="metadata" role="status">
+        {applied.error || '이 탭에 적용된 사용자 계획이 없어 가상 샘플을 표시합니다.'}
+      </p>}
       <div className="pilot-buttons">
         <button disabled={!ready || state === 'playing'} onClick={() => session.current?.play()}>
           {state === 'paused' ? '재개' : '재생'}</button>
@@ -154,7 +174,12 @@ export function PilotApp() {
       </div>
       <div className="pilot-buttons">
         <select aria-label="재생 구간" value={leg} onChange={(e) => setLeg(e.target.value)}>
-          {legIds.map(id => <option key={id}>{id}</option>)}
+          {legIds.map((id, index) => {
+            const range = guide?.legs.get(id)
+            return <option key={id} value={id}>{guide && range && plan === customPlanId
+              ? (index + 1) + '. ' + guide.visits[range.first].waypoint.name + ' → ' + guide.visits[range.last].waypoint.name
+              : id}</option>
+          })}
         </select>
         <button disabled={!leg || !token || !!fatal || !!planError || loaded !== plan || explore}
           onClick={() => session.current?.playLeg(leg)}>구간 재생</button>
@@ -191,7 +216,7 @@ export function PilotApp() {
       </fieldset>
       <dl className="camera-reading">
         {data('상태', explore ? '지도 탐색' : states[state])}
-        {data('현재 구간', snap?.leg?.id ?? '—')}
+        {data('현재 구간', plan === customPlanId && currentLegIndex >= 0 ? '구간 ' + (currentLegIndex + 1) : currentLeg ?? '—')}
         {data('계획 고도', altitude ? altitude.value.toFixed(1) + ' m ' + altitude.reference : '—')}
         {data('카메라 위도·경도', camera ? camera.latitude.toFixed(6) + ', ' + camera.longitude.toFixed(6) : '—')}
         {data('카메라 타원체 높이', camera ? camera.ellipsoidMeters.toFixed(1) + ' m' : '—')}

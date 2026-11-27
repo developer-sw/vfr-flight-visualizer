@@ -4,9 +4,12 @@ import 'cesium/Build/Cesium/Widgets/widgets.css'
 import './styles.css'
 import App from './App'
 import { PilotApp } from './pilot/PilotApp'
+import { EditorApp } from './editor/EditorApp'
+
+const mode = new URLSearchParams(location.search).get('mode')
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    {new URLSearchParams(location.search).get('mode') === 'pilot' ? <PilotApp /> : <App />}
+    {mode === 'editor' ? <EditorApp /> : mode === 'pilot' ? <PilotApp /> : <App />}
   </StrictMode>,
 )
