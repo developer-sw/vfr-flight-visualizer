@@ -1,0 +1,110 @@
+{
+  "schemaVersion": 1,
+  "id": "synthetic-lakefront",
+  "name": "가상 도심 경로",
+  "aircraft": "가상 헬리콥터",
+  "source": {
+    "kind": "synthetic",
+    "label": "시카고 호숫가의 지도 렌더링 시험용 가상 계획"
+  },
+  "waypoints": [
+    {
+      "id": "demo-start",
+      "name": "가상 출발지",
+      "latitude": 41.863,
+      "longitude": -87.61,
+      "type": "departure",
+      "source": {
+        "kind": "synthetic",
+        "label": "테스트용 가상 좌표"
+      }
+    },
+    {
+      "id": "demo-check",
+      "name": "가상 체크포인트",
+      "latitude": 41.876,
+      "longitude": -87.62,
+      "type": "checkpoint",
+      "source": {
+        "kind": "synthetic",
+        "label": "테스트용 가상 좌표"
+      }
+    },
+    {
+      "id": "demo-via",
+      "name": "가상 경유점",
+      "latitude": 41.881,
+      "longitude": -87.62,
+      "type": "via",
+      "source": {
+        "kind": "synthetic",
+        "label": "테스트용 가상 좌표"
+      }
+    },
+    {
+      "id": "demo-end",
+      "name": "가상 목적지",
+      "latitude": 41.888,
+      "longitude": -87.615,
+      "type": "destination",
+      "source": {
+        "kind": "synthetic",
+        "label": "테스트용 가상 좌표"
+      }
+    }
+  ],
+  "legs": [
+    {
+      "id": "demo-leg-1",
+      "fromWaypointId": "demo-start",
+      "toWaypointId": "demo-check",
+      "viaWaypointIds": [],
+      "startAltitude": {
+        "value": 950,
+        "unit": "ft"
+      },
+      "endAltitude": {
+        "value": 1100,
+        "unit": "ft"
+      },
+      "altitudeReference": "AMSL",
+      "plannedDistance": {
+        "value": 1.67,
+        "unit": "km"
+      },
+      "plannedDuration": {
+        "value": 180,
+        "unit": "s"
+      }
+    },
+    {
+      "id": "demo-leg-2",
+      "fromWaypointId": "demo-check",
+      "toWaypointId": "demo-end",
+      "viaWaypointIds": [
+        "demo-via"
+      ],
+      "startAltitude": {
+        "value": 1100,
+        "unit": "ft"
+      },
+      "endAltitude": {
+        "value": 1000,
+        "unit": "ft"
+      },
+      "altitudeReference": "AMSL",
+      "plannedDistance": {
+        "value": 1.48,
+        "unit": "km"
+      },
+      "plannedDuration": {
+        "value": 150,
+        "unit": "s"
+      }
+    }
+  ],
+  "playbackSettings": {
+    "speedMultiplier": 1,
+    "showCheckpointLabels": true
+  }
+}

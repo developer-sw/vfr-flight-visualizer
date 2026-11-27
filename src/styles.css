@@ -12,6 +12,17 @@
 }
 
 * { box-sizing: border-box; }
+.pilot-screen { position: relative; height: 100svh; }
+.pilot-screen .cesium-host { touch-action: none; }
+.pilot-panel { position: absolute; right: 0.85rem; top: 0.85rem; width: min(20rem, 94vw); max-height: calc(100% - 3rem); overflow: auto; background: rgb(18 31 42 / 95%) !important; }
+.pilot-panel h1 { font-size: 1.25rem; margin: 0.8rem 0; }
+.pilot-panel label { display: block; margin-top: 0.6rem; font-size: 0.875rem; }
+.pilot-panel output { float: right; font-variant-numeric: tabular-nums; }
+.pilot-panel input[type=range] { width: 100%; accent-color: var(--accent); }
+.pilot-buttons { display: flex; gap: 0.35rem; margin-top: 0.6rem; }
+.pilot-buttons button, .pilot-panel select { padding: 0.35rem 0.55rem; border: 1px solid #546a74; border-radius: 0.3rem; background: #10212d; color: inherit; font: inherit; }
+.pilot-panel .camera-reading { border-top: 1px solid var(--line); padding-top: 0.5rem; margin-top: 0.65rem; }
+.pilot-error { margin-top: 0.5rem; color: #ffc7a5; }
 body { margin: 0; }
 button { font: inherit; }
 button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }

@@ -1,0 +1,61 @@
+import { Cartesian3, Cartographic, Math as CesiumMath } from 'cesium'
+import type { TerrainProvider } from 'cesium'
+import { createMapViewer } from '../rendering/MapViewer'
+import type { MapEvents } from '../rendering/mapStatus'
+import { getGroundHeight } from '../rendering/TerrainService'
+import type { Position } from '../playback/route'
+import type { PilotRenderer } from './camera'
+
+export function createPilotRenderer(container: HTMLElement, token: string, updates: MapEvents): PilotRenderer {
+  let terrain: TerrainProvider | undefined
+  const map = createMapViewer(container, token, { ...updates, terrainReady: (provider) => { terrain = provider } })
+  const { scene, camera } = map.viewer
+  const controller = scene.screenSpaceCameraController
+  controller.enableCollisionDetection = false
+  const destination = new Cartesian3()
+  const location = new Cartographic()
+  let closed = false
+  let pending = false
+  let lastRequest = -Infinity
+  let sampled: (Position & { height: number }) | undefined
+  let failed: Position | undefined
+  return {
+    onFrame(callback) { return scene.preUpdate.addEventListener(() => callback(performance.now())) },
+    apply(pose) {
+      camera.setView({
+        destination: Cartesian3.fromDegrees(pose.longitude, pose.latitude, pose.ellipsoidMeters, undefined, destination),
+        orientation: { heading: CesiumMath.toRadians(pose.heading), pitch: CesiumMath.toRadians(pose.pitch), roll: 0 },
+      })
+    },
+    readCamera() {
+      const p = camera.positionCartographic
+      return { latitude: CesiumMath.toDegrees(p.latitude), longitude: CesiumMath.toDegrees(p.longitude),
+        ellipsoidMeters: p.height, heading: CesiumMath.toDegrees(camera.heading), pitch: CesiumMath.toDegrees(camera.pitch) }
+    },
+    groundHeight({ latitude, longitude }) {
+      if (!terrain) return
+      if (sampled?.latitude === latitude && sampled.longitude === longitude) return sampled.height
+      const rendered = scene.globe.getHeight(Cartographic.fromDegrees(longitude, latitude, 0, location))
+      if (rendered !== undefined && Number.isFinite(rendered)) return rendered
+      const now = performance.now()
+      if (!pending && now - lastRequest >= 500) {
+        pending = true
+        lastRequest = now
+        void getGroundHeight(terrain, latitude, longitude).then((height) => {
+          if (!closed) {
+            sampled = { latitude, longitude, height }
+            failed = undefined
+          }
+        }).catch(() => { if (!closed) failed = { latitude, longitude } })
+          .finally(() => { pending = false })
+      }
+    },
+    groundError: (point) => failed?.latitude === point.latitude && failed.longitude === point.longitude,
+    setExplore(enabled) {
+      camera.cancelFlight()
+      controller.enableInputs = enabled
+      controller.enableCollisionDetection = enabled
+    },
+    destroy() { closed = true; map.destroy() },
+  }
+}

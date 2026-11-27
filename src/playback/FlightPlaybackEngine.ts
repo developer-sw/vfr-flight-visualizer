@@ -15,6 +15,7 @@ export interface PlaybackSnapshot {
   speedMultiplier: number
   selectedLegId: string | null
   position: Position | null
+  courseDegrees: number | null
   plannedAltitude: { value: number; unit: 'm'; reference: AltitudeReference } | null
   leg: {
     id: string
@@ -165,7 +166,7 @@ export class FlightPlaybackEngine {
     const snapshot: PlaybackSnapshot = {
       state: this.state, elapsedSeconds: this.elapsed, totalSeconds: total, progress: total ? this.elapsed / total : 0,
       speedMultiplier: this.speed, selectedLegId: this.selected?.leg.id ?? null, position: null, plannedAltitude: null,
-      leg: null, currentCheckpointId: null, nextCheckpointId: null, passedCheckpointIds: [], issues: this.issues,
+      leg: null, courseDegrees: null, currentCheckpointId: null, nextCheckpointId: null, passedCheckpointIds: [], issues: this.issues,
     }
     if (!timeline) return snapshot
     // Whole-plan boundaries belong to the incoming leg. A selected leg owns its endpoint.
@@ -174,6 +175,7 @@ export class FlightPlaybackEngine {
     const duration = active.end - active.start
     const progress = elapsed / duration
     snapshot.position = active.path.sample(progress)
+    snapshot.courseDegrees = active.path.courseDegrees(progress, snapshot.position)
     snapshot.plannedAltitude = {
       value: active.startMeters * (1 - progress) + active.endMeters * progress,
       unit: 'm', reference: active.leg.altitudeReference,

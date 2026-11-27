@@ -49,11 +49,16 @@ export function compilePath(points: Waypoint[]) {
     distanceMeters += length
   }
 
+  function arcAt(progress: number) {
+    const distance = progress * distanceMeters
+    return arcs.find((part) => distance < part.start + part.length) ?? arcs.at(-1)
+  }
+
   function sample(progress: number): Position {
     if (progress >= 1) return position(points[points.length - 1])
     if (progress <= 0 || distanceMeters === 0) return position(points[0])
     const distance = progress * distanceMeters
-    const arc = arcs.find((part) => distance <= part.start + part.length)
+    const arc = arcAt(progress)
     if (!arc) return position(points[points.length - 1])
     const fraction = (distance - arc.start) / arc.length
     if (fraction >= 1) return position(arc.to)
@@ -63,5 +68,16 @@ export function compilePath(points: Waypoint[]) {
     const [x, y, z] = arc.a.map((value, i) => value * c + arc.tangent[i] * s)
     return { latitude: Math.atan2(z, Math.hypot(x, y)) / radians, longitude: Math.atan2(y, x) / radians }
   }
-  return { distanceMeters, sample }
+  function courseDegrees(progress: number, point: Position) {
+    const arc = arcAt(progress)
+    if (!arc) return null
+    // The great-circle normal crossed with the local radius is the forward tangent.
+    const forward = cross(cross(arc.a, arc.tangent), unitVector(point))
+    const lon = point.longitude * radians
+    const lat = point.latitude * radians
+    const east = -Math.sin(lon) * forward[0] + Math.cos(lon) * forward[1]
+    const north = -Math.sin(lat) * (Math.cos(lon) * forward[0] + Math.sin(lon) * forward[1]) + Math.cos(lat) * forward[2]
+    return (Math.atan2(east, north) / radians + 360) % 360
+  }
+  return { distanceMeters, sample, courseDegrees }
 }
