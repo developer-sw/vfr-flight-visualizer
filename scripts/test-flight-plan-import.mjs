@@ -1,0 +1,118 @@
+import assert from 'node:assert/strict'
+import { Buffer } from 'node:buffer'
+import console from 'node:console'
+import { mkdir, readFile } from 'node:fs/promises'
+import process from 'node:process'
+import { URL } from 'node:url'
+import { chromium } from 'playwright-core'
+
+const host = new URL(process.argv[2] ?? 'http://localhost:4173')
+const browser = await chromium.launch({ channel: 'chrome', headless: false })
+try {
+  const viewport = { width: 1920, height: 1080 }
+  const page = await browser.newPage({ viewport, screen: viewport, deviceScaleFactor: 1, acceptDownloads: true })
+  const errors = []
+  page.on('pageerror', e => errors.push(e.message))
+  await mkdir('test-results', { recursive: true })
+  const screenshot = label => page.screenshot({ path: 'test-results/s09-' + host.port + '-' + label + '.png' })
+  const button = name => page.getByRole('button', { name, exact: true })
+  const input = name => page.getByLabel(name, { exact: true })
+  const selection = (label, name, data) => input(label).setInputFiles({
+    name, buffer: Buffer.from(data), mimeType: 'application/octet-stream',
+  })
+  const editorName = input('계획 명칭')
+  const preview = page.getByRole('heading', { name: '가져오기 미리보기' })
+  const kml = () => input('KML 가져오기').setInputFiles('public/samples/import-demo.kml')
+  const nav = () => input('NAV LOG 가져오기').setInputFiles('public/samples/import-demo-navlog.json')
+  const group = (prefix, i) => page.getByRole('group', { name: new RegExp('^' + prefix + ' ' + i + '( ·|$)') })
+  const save = async () => {
+    const downloading = page.waitForEvent('download', { timeout: 10000 })
+    await button('JSON 저장').click()
+    return readFile(await (await downloading).path(), 'utf8')
+  }
+  await page.goto(new URL('/?mode=editor', host).href)
+  await button('샘플 불러오기').click()
+  await page.getByRole('status').filter({ hasText: '편집기에 계획을 불러왔습니다' }).waitFor()
+  await editorName.fill('S09 가상 공원 발표')
+  await input('이륙 방향').selectOption('manual')
+  await input('이륙 헤딩 (°)').fill('359')
+  await input('착륙 방향').selectOption('manual')
+  await input('착륙 헤딩 (°)').fill('270')
+  const before = await save()
+  await kml()
+  await preview.waitFor()
+  await button('가져오기 취소').click()
+  assert.deepEqual(JSON.parse(await save()), JSON.parse(before))
+  await selection('KML 가져오기', 'bad.kml', '<kml><Folder></kml>')
+  await page.getByRole('alert').waitFor()
+  await selection('KML 가져오기', 'bad.kmz', 'PK')
+  await page.getByRole('alert').filter({ hasText: 'KMZ' }).waitFor()
+  await kml()
+  await selection('NAV LOG 가져오기', 'bad.json', '{')
+  await page.getByRole('alert').filter({ hasText: '문법' }).waitFor()
+  assert.equal(await button('편집기에 적용').isDisabled(), true)
+  assert.deepEqual(JSON.parse(await save()), JSON.parse(before))
+
+  // The only HTML passed to Chrome here is a synthetic local attachment.
+  const html = '<script>\nconst DATA = {"legs":[{"sub":[{"a":"가상 출발","b":"가상 도착","alt0":900,"alt1":900,"ete":1}]}]};'
+    + '\ndocument.title="unexpected";</script><img src="https://unused.invalid/source">'
+  const external = []
+  page.on('request', r => { if (r.url().includes('unused.invalid')) external.push(r.url()) })
+  await selection('NAV LOG 가져오기', 'synthetic.html', html)
+  await page.getByText('synthetic.html', { exact: true }).first().waitFor()
+  assert.notEqual(await page.title(), 'unexpected')
+  assert.deepEqual(external, [])
+  await nav()
+  const mapping = input('KML 연결 중앙 CP')
+  await mapping.waitFor()
+  assert.equal(await mapping.inputValue(), '')
+  await mapping.selectOption('import-point-3')
+  const route = page.getByRole('table', { name: '구간 미리보기' })
+  assert.match(await route.innerText(), /가상 출발 → 가상 공원선 · 좌표 2 → 가상 중앙/)
+  await page.evaluate(() => { /* global window */ window.scrollTo(0, 0) })
+  await screenshot('preview')
+  await button('편집기에 적용').click()
+  await preview.waitFor({ state: 'hidden' })
+  assert.equal(await input('이륙 헤딩 (°)').inputValue(), '359')
+  assert.equal(await input('착륙 헤딩 (°)').inputValue(), '270')
+  await group('구간', 1).getByLabel('계획 소요시간', { exact: true }).fill('0.75')
+  const saved = await save()
+  const plan = JSON.parse(saved)
+  assert.equal(plan.importRecords.find(r => r.section === 'legs[0]').fields.durationMin, 0.5)
+  assert.deepEqual(plan.legs[0].plannedDuration, { unit: 'min', value: 0.75 })
+  assert.equal(plan.waypoints.length, 4)
+  assert.equal(plan.legs.length, 2)
+  await button('새 계획').click()
+  await selection('JSON 불러오기', 'saved.json', saved)
+  await page.getByRole('status').filter({ hasText: '편집기에 계획을 불러왔습니다' }).waitFor()
+  assert.deepEqual(JSON.parse(await save()), plan)
+  await button('검증 후 재생').click()
+  await page.waitForURL('**/?mode=pilot&plan=custom')
+  const field = (name, value) => page.getByText(name, { exact: true }).locator('..').locator('dd').filter({ hasText: value })
+  await field('현재 지점', '가상 출발').waitFor()
+  await button('설정').click()
+  await page.getByLabel('이륙 연출').check()
+  await page.getByLabel('착륙 연출').check()
+  await page.getByLabel('이륙 길이').selectOption('2')
+  await page.getByLabel('착륙 길이').selectOption('2')
+  await button('패널 닫기').click()
+  await field('시각적 단계', '출발 지상').waitFor()
+  await button('진단').click()
+  await field('방위 / 피치', '359.0°').waitFor()
+  await page.getByRole('combobox', { name: /^배속/ }).selectOption('10')
+  await button('발표 모드').click()
+  await button('재생').click()
+  await field('현재 지점', '가상 중앙').waitFor({ timeout: 25000 })
+  await screenshot('playback')
+  await field('상태', '완료').waitFor({ timeout: 20000 })
+  await field('현재 지점', '가상 도착').waitFor()
+  await field('시각적 단계', '도착 지상').waitFor()
+  await button('일반 재생').click()
+  await button('진단').click()
+  await field('방위 / 피치', '270.0°').waitFor()
+  assert.deepEqual(errors, [])
+  console.log(JSON.stringify({ chrome: browser.version(), viewport, points: plan.waypoints.length, legs: plan.legs.length,
+    originalRows: plan.importRecords.length, cancelledWithoutChange: true, roundTrip: true, completed: true, pageErrors: errors.length }))
+} finally {
+  await browser.close()
+}

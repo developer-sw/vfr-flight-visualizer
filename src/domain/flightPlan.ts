@@ -65,12 +65,20 @@ export interface PlaybackSettings extends PresentationHeadings {
   showCheckpointLabels: boolean
 }
 
+/** Original imported values. Editing a waypoint or a planned quantity leaves these rows intact. */
+export interface ImportRecord {
+  file: string
+  section: string
+  fields: Record<string, number | string | null>
+}
+
 export interface FlightPlan {
   schemaVersion: typeof FLIGHT_PLAN_SCHEMA_VERSION
   id: string
   name: string
   aircraft: string
   source: DataSource
+  importRecords?: ImportRecord[]
   waypoints: Waypoint[]
   /** The ordered route. Waypoint storage order does not define traversal order. */
   legs: FlightLeg[]

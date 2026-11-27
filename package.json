@@ -15,6 +15,7 @@
     "test:pilot-slider": "node scripts/test-pilot-slider.mjs"
   },
   "dependencies": {
+    "@xmldom/xmldom": "0.9.12",
     "cesium": "1.147.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"

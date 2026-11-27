@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2"><Document>
+  <name>가상 공원 시각화</name>
+  <Folder><name>지점</name>
+    <Placemark><name>가상 도착</name><Point><coordinates>-87.6210,41.8751</coordinates></Point></Placemark>
+    <Placemark><name>가상 출발</name><description>발표용 가상 지점</description>
+      <Point><altitudeMode>absolute</altitudeMode><coordinates>-87.6217,41.8667,180</coordinates></Point>
+    </Placemark>
+    <Placemark><name>가상 중앙</name><Point><coordinates>-87.6214,41.8700</coordinates></Point></Placemark>
+  </Folder>
+  <Folder><name>경로</name><Placemark><name>가상 공원선</name>
+    <LineString><altitudeMode>clampToGround</altitudeMode><coordinates>
+      -87.6217,41.8667 -87.6219,41.8682 -87.6214,41.8700 -87.6210,41.8751
+    </coordinates></LineString>
+  </Placemark></Folder>
+</Document></kml>

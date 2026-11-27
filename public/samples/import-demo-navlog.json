@@ -1,0 +1,16 @@
+{
+  "format": "navlog-v1",
+  "legs": [
+    {
+      "name": "첫 구간", "from": "가상 출발", "to": "중앙 CP",
+      "distanceNm": 0.21, "durationMin": 0.5, "groundSpeedKt": 25,
+      "startAltitude": 900, "endAltitude": 950, "altitudeReference": "AMSL", "altitudeUnit": "ft",
+      "source": "가상 발표 자료", "notes": "중앙 CP를 KML의 가상 중앙에 연결하세요."
+    },
+    {
+      "name": "둘째 구간", "from": "중앙 CP", "to": "가상 도착",
+      "distanceNm": 0.31, "durationMin": 0.6,
+      "startAltitude": 950, "endAltitude": 900, "altitudeReference": "AMSL", "altitudeUnit": "ft"
+    }
+  ]
+}

@@ -7,6 +7,7 @@ import type { PlaybackIssue } from '../playback/timeline'
 import { insertPoint, inspectDraft, moveItem, newDraft, newLeg, removePoint, toDraft } from './draft'
 import type { DraftLeg, HeadingField, PlanDraft } from './draft'
 import { readAppliedPlan, readPlanFile, samples, storeAppliedPlan } from './planFiles'
+import { ImportPanel, OriginalRows } from './ImportPanel'
 
 const pointTypes: Record<Waypoint['type'], string> = { departure: '출발지', checkpoint: '체크포인트', via: '경유점', destination: '목적지' }
 const sourceNames = { user: '직접 입력', reference: '참고 자료', synthetic: '가상 데이터' }
@@ -47,6 +48,7 @@ export function EditorApp() {
   const [importIssues, setImportIssues] = useState<PlaybackIssue[]>([])
   const [sample, setSample] = useState<string>(samples[0].id)
   const [addType, setAddType] = useState<Waypoint['type']>('checkpoint')
+  const [importSession, setImportSession] = useState(0)
   const revision = useRef(0)
   const issues = result?.issues ?? []
 
@@ -79,6 +81,7 @@ export function EditorApp() {
         return
       }
       edit(toDraft(imported.plan))
+      setImportSession(value => value + 1)
       setResult(imported)
       setNotice('편집기에 계획을 불러왔습니다.')
     } catch {
@@ -190,7 +193,7 @@ export function EditorApp() {
       <nav className="renderer-nav"><a href="./?mode=pilot&plan=custom">1인칭 재생</a><a href="./">지도 테스트</a></nav>
     </header>
     <div className="editor-toolbar editor-actions">
-      <button onClick={() => edit(newDraft())}>새 계획</button>
+      <button onClick={() => { edit(newDraft()); setImportSession(value => value + 1) }}>새 계획</button>
       <label>가상 샘플 <select value={sample} onChange={event => setSample(event.target.value)}>
         {samples.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
       </select></label>
@@ -217,6 +220,11 @@ export function EditorApp() {
       </li>)}
     </ul>}
 
+    <ImportPanel key={importSession} base={draft} apply={next => {
+      edit(next)
+      setResult(inspectDraft(next))
+      setNotice('가져온 지점과 구간을 편집기에 적용했습니다.')
+    }} />
     <section className="panel">
       <h2>계획 정보</h2>
       <div className="editor-grid">
@@ -227,6 +235,7 @@ export function EditorApp() {
           edit({ ...draft, playbackSettings: { ...draft.playbackSettings, showCheckpointLabels: event.target.checked } })
         }} /> 체크포인트 기본 표시</label>
       </div>
+      {draft.importRecords && <OriginalRows rows={draft.importRecords} />}
     </section>
 
     <section className="panel">

@@ -322,3 +322,18 @@ button small {
   .sidebar { grid-template-columns: 1fr; }
   .view-label { top: 6.5rem; right: auto; left: 1.125rem; }
 }
+.import-panel { display: grid; gap: .65rem; }
+.import-files, .import-bindings { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; }
+.import-files > div, .import-bindings label { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.import-files small { color: var(--muted); }
+.import-files [role=alert] { color: #ffaca1; }
+.import-preview { display: grid; gap: .85rem; padding-top: .7rem; border-top: 1px solid var(--line); min-width: 0; }
+.import-panel, .import-bindings select { min-width: 0; max-width: 100%; }
+.import-bindings { margin: .5rem 0; }
+.import-panel summary, .editor-shell details summary { cursor: pointer; }
+.import-scroll, .import-issues ul { overflow: auto; max-height: 16rem; }
+.import-scroll table { width: 100%; font-size: .875rem; text-align: left; border-collapse: collapse; }
+.import-scroll caption { text-align: left; font-weight: 600; padding: .35rem 0; }
+.import-scroll th, .import-scroll td { padding: .4rem .65rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+.import-scroll td { overflow-wrap: anywhere; }
+.import-scroll th { color: var(--muted); }

@@ -12,6 +12,7 @@ import type {
   DataSource,
   FlightLeg,
   FlightPlanImportResult,
+  ImportRecord,
   PlaybackSettings,
   Quantity,
   ValidationIssue,
@@ -188,7 +189,25 @@ function createReader(issues: ValidationIssue[]) {
     return settings
   }
 
-  return { error, object, list, text, source, waypoint, leg, playbackSettings }
+  function importRecord(value: unknown, path: string): ImportRecord | undefined {
+    const row = object(value, path, ['file', 'section', 'fields'])
+    if (!row) return
+    const file = text(row.file, path + '.file')
+    const section = text(row.section, path + '.section')
+    if (!isObject(row.fields)) {
+      error('invalid-type', path + '.fields', '원본 필드 객체가 필요합니다.')
+      return
+    }
+    const entries: [string, string | number | null][] = []
+    for (const [key, entry] of Object.entries(row.fields)) {
+      if (entry === null || typeof entry === 'string' || (typeof entry === 'number' && Number.isFinite(entry))) {
+        entries.push([key, entry])
+      } else error('invalid-type', path + '.fields.' + key, '원본 값은 숫자, 문자열 또는 null이어야 합니다.')
+    }
+    if (file && section) return { file, section, fields: Object.fromEntries(entries) }
+  }
+
+  return { error, object, list, text, source, waypoint, leg, playbackSettings, importRecord }
 }
 
 export function validateFlightPlan(input: unknown): FlightPlanImportResult {
@@ -207,7 +226,8 @@ export function validateFlightPlan(input: unknown): FlightPlanImportResult {
     return { ok: false, issues }
   }
 
-  read.object(input, '$', ['schemaVersion', 'id', 'name', 'aircraft', 'source', 'waypoints', 'legs', 'playbackSettings'])
+  read.object(input, '$', ['schemaVersion', 'id', 'name', 'aircraft', 'source', 'waypoints', 'legs', 'playbackSettings', 'importRecords'])
+  const importRecords = input.importRecords === undefined ? undefined : read.list(input.importRecords, 'importRecords', read.importRecord)
   const id = read.text(input.id, 'id')
   const name = read.text(input.name, 'name')
   const aircraft = read.text(input.aircraft, 'aircraft')
@@ -222,7 +242,8 @@ export function validateFlightPlan(input: unknown): FlightPlanImportResult {
   if (issues.some(({ severity }) => severity === 'error')) return { ok: false, issues }
   return {
     ok: true,
-    plan: { schemaVersion: FLIGHT_PLAN_SCHEMA_VERSION, id, name, aircraft, source, waypoints, legs, playbackSettings },
+    plan: { schemaVersion: FLIGHT_PLAN_SCHEMA_VERSION, id, name, aircraft, source, waypoints, legs, playbackSettings,
+      ...(importRecords ? { importRecords } : {}) },
     issues,
   }
 }
