@@ -13,14 +13,20 @@ async function inspectMap(page, regionName) {
     milliseconds: Number(await region.getAttribute('data-map-ms')), details: await region.innerText() }
 }
 
-async function permitPlayback(page) {
+export async function permitPlayback(page) {
   const result = await inspectMap(page, '초기 지도 준비')
   assert.notEqual(result.state, 'failed', JSON.stringify(result))
-  if (result.state === 'partial') await buttonOn(page, '지도 확인 후 계속').click()
+  if (result.state === 'partial') {
+    try { await buttonOn(page, '지도 확인 후 계속').click({ timeout: 2000 }) }
+    catch (error) {
+      const latest = await inspectMap(page, '초기 지도 준비')
+      if (latest.state !== 'ready') throw error
+    }
+  }
   return result
 }
 
-function measureFrames(page, milliseconds) {
+export function measureFrames(page, milliseconds) {
   return page.evaluate(duration => new Promise(resolve => {
     const start = performance.now()
     let previous = start
@@ -42,7 +48,7 @@ function measureFrames(page, milliseconds) {
   }), milliseconds)
 }
 
-async function enterFullscreen(page) {
+export async function enterFullscreen(page) {
   const control = buttonOn(page, '전체화면')
   for (let attempt = 0; attempt < 2 && await control.getAttribute('aria-pressed') !== 'true'; attempt++) {
     await page.bringToFront()
@@ -76,16 +82,32 @@ export async function verifyIntegration({ page, browser, host, plan, preparation
   }
   const arrival = await inspectMap(page, '도착 지도 준비')
   const arrivalQueues = await field('지형·영상 / 건물 대기').innerText()
+  let lateArrival
+  if (arrival.state !== 'ready') {
+    const deadline = Date.now() + 15000
+    do {
+      await page.waitForTimeout(500)
+      lateArrival = await inspectMap(page, '도착 지도 준비')
+    } while (lateArrival.state !== 'ready' && Date.now() < deadline)
+  }
   await synchronized(81, 3)
   assert.equal(await position.getAttribute('data-heading'), '270.0')
   assert.equal(await field('계획 속도').innerText(), '미제공')
   await screenshot('arrival')
   await button('패널 닫기').click()
-  await button('이전 지점').click()
-  await synchronized(45, 2)
-  await button('다음 지점').click()
-  await synchronized(81, 3)
+  for (let i = 0; i < 2; i++) {
+    await button('이전 지점').click()
+    await synchronized(45, 2)
+    await button('다음 지점').click()
+    await synchronized(81, 3)
+  }
   await slider.focus()
+  for (let i = 0; i < 2; i++) {
+    await page.keyboard.press('Home')
+    await synchronized(0, 0)
+    await page.keyboard.press('End')
+    await synchronized(81, 3)
+  }
   await page.keyboard.press('Home')
   await synchronized(0, 0)
   assert.equal(await field('계획 속도').innerText(), '25 kt')
@@ -145,6 +167,22 @@ export async function verifyIntegration({ page, browser, host, plan, preparation
   }
   await screenshot('qhd-presentation')
 
+  const originalCanvas = await page.locator('.cesium-host canvas').elementHandle()
+  await button('일반 재생').click()
+  for (const [id, title] of [['synthetic-inland', '가상 육상 경로'], ['custom', plan.name]]) {
+    await button('설정').click()
+    await page.getByLabel('가상 계획').selectOption(id)
+    await page.getByRole('heading', { name: title, exact: true }).waitFor()
+    await button('패널 닫기').click()
+    await permitPlayback(page)
+    await button('재생').click()
+    await state('재생 중')
+    await button('일시정지').click()
+    await state('일시정지')
+    assert.ok(await originalCanvas.evaluate(canvas => canvas === document.querySelector('.cesium-host canvas')))
+  }
+  await originalCanvas.dispose()
+
   // Measure warmed playback on an existing real-map sample using comparable route positions.
   await page.setViewportSize({ width: 1920, height: 1080 })
   await page.goto(url('pilot'), { waitUntil: 'domcontentloaded' })
@@ -192,6 +230,6 @@ export async function verifyIntegration({ page, browser, host, plan, preparation
   await buttonOn(recoveryPage, '재생').click({ trial: true })
   assert.equal(await recoveryPage.locator('.cesium-host canvas').count(), 1)
   await recoveryPage.close()
-  console.log(JSON.stringify({ gpu: gpu.auxAttributes?.glRenderer, preparation, arrival, arrivalQueues,
+  console.log(JSON.stringify({ gpu: gpu.auxAttributes?.glRenderer, preparation, arrival, arrivalQueues, lateArrival,
     samplePreparation, failure, recovery, failedRequests, fps, sizes }))
 }

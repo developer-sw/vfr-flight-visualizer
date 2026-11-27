@@ -68,6 +68,18 @@ export function buildMiniMap(guide: RouteGuide) {
     const along = chord ? ((point.x - from.x) * (to.x - from.x) + (point.y - from.y) * (to.y - from.y)) / chord : 0
     return { ...point, covered: length ? (from.length + Math.max(0, Math.min(chord, along))) / length : 0 }
   }
-  return { width, height, markers, locate,
+  // Keep all visits for progress and focus, even where static symbols coincide.
+  const isEndpoint = (marker: typeof markers[number]) =>
+    marker.waypoint.type === 'departure' || marker.waypoint.type === 'destination'
+  const cellOf = ({ x, y }: typeof markers[number]) => Math.round(x / 7) + ',' + Math.round(y / 7)
+  const cells = new Set(markers.filter(isEndpoint).map(cellOf))
+  const symbols = markers.filter(marker => {
+    if (isEndpoint(marker)) return true
+    const cell = cellOf(marker)
+    if (cells.has(cell)) return false
+    cells.add(cell)
+    return true
+  })
+  return { width, height, markers, symbols, locate,
     path: 'M ' + vertices.map(p => p.x.toFixed(2) + ' ' + p.y.toFixed(2)).join(' L ') }
 }

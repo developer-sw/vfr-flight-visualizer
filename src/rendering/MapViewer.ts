@@ -31,9 +31,14 @@ export function createMapViewer(container: HTMLElement, token: string, updates: 
   globe.baseColor = Color.fromCssColorString('#203c4b')
   globe.depthTestAgainstTerrain = true
   globe.maximumScreenSpaceError = 1
+  if (updates.observeTiles) {
+    // Prioritize the forward camera's visible tiles over background zoom-out preloads.
+    globe.preloadAncestors = false
+    globe.preloadSiblings = false
+  }
   scene.screenSpaceCameraController.enableInputs = false
   viewer.resolutionScale = 1
-  viewer.imageryLayers.addImageryProvider(new GridImageryProvider({
+  if (!token) viewer.imageryLayers.addImageryProvider(new GridImageryProvider({
     color: Color.fromCssColorString('#497585'),
     glowColor: Color.TRANSPARENT,
     backgroundColor: Color.fromCssColorString('#203c4b'),

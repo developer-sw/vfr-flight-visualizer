@@ -5,7 +5,7 @@ import { mkdir, readFile } from 'node:fs/promises'
 import process from 'node:process'
 import { URL } from 'node:url'
 import { chromium } from 'playwright-core'
-import { verifyIntegration } from './test-pilot-integration.mjs'
+import { permitPlayback, verifyIntegration } from './test-pilot-integration.mjs'
 
 const host = new URL(process.argv[2] ?? 'http://localhost:4173')
 const browser = await chromium.launch({ channel: 'chrome', headless: false })
@@ -32,6 +32,13 @@ try {
     return readFile(await (await downloading).path(), 'utf8')
   }
   await page.goto(new URL('/?mode=editor', host).href)
+  const editorLoad = await page.evaluate(() => {
+    /* global performance */
+    const navigation = performance.getEntriesByType('navigation')[0]
+    const scripts = performance.getEntriesByType('resource').filter(entry => new URL(entry.name).pathname.endsWith('.js'))
+    return { domMs: Math.round(navigation.domContentLoadedEventEnd), loadMs: Math.round(navigation.loadEventEnd),
+      scriptBytes: scripts.reduce((bytes, entry) => bytes + entry.decodedBodySize, 0) }
+  })
   await button('샘플 불러오기').click()
   await page.getByRole('status').filter({ hasText: '편집기에 계획을 불러왔습니다' }).waitFor()
   await editorName.fill('S09 가상 공원 발표')
@@ -87,6 +94,11 @@ try {
   await selection('JSON 불러오기', 'saved.json', saved)
   await page.getByRole('status').filter({ hasText: '편집기에 계획을 불러왔습니다' }).waitFor()
   assert.deepEqual(JSON.parse(await save()), plan)
+  plan.playbackSettings.speedMultiplier = 1.25
+  await button('새 계획').click()
+  await selection('JSON 불러오기', 'custom-rate.json', JSON.stringify(plan))
+  await page.getByRole('status').filter({ hasText: '편집기에 계획을 불러왔습니다' }).waitFor()
+  assert.deepEqual(JSON.parse(await save()), plan)
   await button('검증 후 재생').click()
   await page.waitForURL('**/?mode=pilot&plan=custom')
   const field = (name, value) => page.getByText(name, { exact: true }).locator('..').locator('dd').filter({ hasText: value })
@@ -100,13 +112,10 @@ try {
   await field('시각적 단계', '출발 지상').waitFor()
   await button('진단').click()
   await field('방위 / 피치', '359.0°').waitFor()
-  await page.getByRole('combobox', { name: /^배속/ }).selectOption('10')
-  const preflight = page.getByRole('region', { name: '초기 지도 준비' })
-  await preflight.locator('xpath=self::*[@data-map-state!="loading"]').waitFor({ timeout: 20000 })
-  const preparation = { state: await preflight.getAttribute('data-map-state'), milliseconds: Number(await preflight.getAttribute('data-map-ms')),
-    details: await preflight.innerText() }
-  assert.notEqual(preparation.state, 'failed', JSON.stringify(preparation))
-  if (preparation.state === 'partial') await button('지도 확인 후 계속').click()
+  const rate = page.getByRole('combobox', { name: /^배속/ })
+  assert.equal(await rate.inputValue(), '1.25')
+  await rate.selectOption('10')
+  const preparation = await permitPlayback(page)
   await button('발표 모드').click()
   await button('재생').click()
   await field('현재 지점', '가상 중앙').waitFor({ timeout: 25000 })
@@ -121,7 +130,7 @@ try {
     await verifyIntegration({ page, browser, host, plan, preparation })
   }
   assert.deepEqual(errors, [])
-  console.log(JSON.stringify({ chrome: browser.version(), viewport, points: plan.waypoints.length, legs: plan.legs.length,
+  console.log(JSON.stringify({ chrome: browser.version(), editorLoad, viewport, points: plan.waypoints.length, legs: plan.legs.length,
     originalRows: plan.importRecords.length, cancelledWithoutChange: true, roundTrip: true, completed: true, preparation, pageErrors: errors.length }))
 } finally {
   await browser.close()

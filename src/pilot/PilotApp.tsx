@@ -434,6 +434,8 @@ export function PilotApp() {
         <div className="pilot-buttons">
           <label>배속 <select value={snap?.speedMultiplier ?? 1}
             onChange={e => session.current?.setSpeed(Number(e.target.value))}>
+            {snap && !playbackRates.some(rate => rate === snap.speedMultiplier) &&
+              <option value={snap.speedMultiplier}>{snap.speedMultiplier}×</option>}
             {playbackRates.map(rate => <option key={rate} value={rate}>{rate}×</option>)}
           </select></label>
           {!presenting && <button disabled={explore} onClick={() => session.current?.center()}>정면 복귀</button>}

@@ -6,7 +6,7 @@ import { buildMiniMap } from './miniMap'
 type Layout = ReturnType<typeof buildMiniMap>
 
 const RouteMarkers = memo(function RouteMarkers({ layout }: { layout: Layout }) {
-  return <>{layout.markers.map(({ x, y, waypoint }, i) => {
+  return <>{layout.symbols.map(({ x, y, waypoint }, i) => {
     const endpoint = waypoint.type === 'departure' || waypoint.type === 'destination'
     return <g key={i} data-type={waypoint.type}>
       <title>{waypoint.name}</title>

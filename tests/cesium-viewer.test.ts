@@ -106,6 +106,16 @@ describe('createCesiumScene', () => {
     controller.destroy()
   })
 
+  it('allocates a diagnostic imagery layer only for the token-free overview', async () => {
+    const withToken = createCesiumScene({} as HTMLElement, 'test-token', taean, groundView, makeUpdates())
+    await vi.waitFor(() => expect(mocks.viewer.imageryLayers.add).toHaveBeenCalledOnce())
+    expect(mocks.viewer.imageryLayers.addImageryProvider).not.toHaveBeenCalled()
+    withToken.destroy()
+    const withoutToken = createCesiumScene({} as HTMLElement, '', taean, groundView, makeUpdates())
+    expect(mocks.viewer.imageryLayers.addImageryProvider).toHaveBeenCalledOnce()
+    withoutToken.destroy()
+  })
+
   it('falls back to an overview when terrain sampling rejects', async () => {
     mocks.getGroundHeight.mockRejectedValueOnce(new Error('Terrain tile failed'))
     const updates = makeUpdates()

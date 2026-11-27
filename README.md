@@ -4,6 +4,8 @@
 
 ## Windows에서 실행
 
+처음 사용하는 경우 Node.js 22.12 이상을 설치하고 프로젝트 폴더의 **Start-Visualizer.cmd**를 두 번 클릭하세요. 설치된 의존성이 없으면 내려받고, 최초 실행 시 인증키 파일을 편집할 수 있습니다. 키 설정 후 다시 실행하면 빌드한 프로그램의 편집기가 열립니다. [사용자 전달 안내 및 S11 검증](docs/s11-final-stabilization.md)
+
 Node.js 22.12 이상과 npm이 필요합니다. 개발 환경은 Node.js 24.18.0 및 npm 11.16.0입니다.
 
 ```powershell

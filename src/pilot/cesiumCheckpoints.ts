@@ -17,6 +17,8 @@ interface Entry {
   size: ConstantProperty
   scale: ConstantProperty
   text: ConstantProperty
+  labelRange: ConstantProperty
+  labelOffset: ConstantProperty
   style?: CheckpointMarker
 }
 
@@ -40,6 +42,8 @@ export class CesiumCheckpointLayer {
         const size = new ConstantProperty(8)
         const scale = new ConstantProperty(0.8)
         const text = new ConstantProperty('')
+        const labelRange = new ConstantProperty(distance)
+        const labelOffset = new ConstantProperty(new Cartesian2(0, -12))
         const entity = this.entities.add({
           id: 'checkpoint:' + waypoint.id,
           show: false,
@@ -49,13 +53,13 @@ export class CesiumCheckpointLayer {
             outlineColor: Color.BLACK, outlineWidth: 2, color, pixelSize: size,
           },
           label: {
-            heightReference, distanceDisplayCondition: distance, disableDepthTestDistance: 0,
-            pixelOffset: new Cartesian2(0, -10), verticalOrigin: VerticalOrigin.BOTTOM,
+            heightReference, distanceDisplayCondition: labelRange, disableDepthTestDistance: 0,
+            pixelOffset: labelOffset, verticalOrigin: VerticalOrigin.BOTTOM,
             style: LabelStyle.FILL_AND_OUTLINE, outlineColor: Color.BLACK, outlineWidth: 3,
             font: '600 17px "Segoe UI", "Malgun Gothic", sans-serif', fillColor: color, scale, text,
           },
         })
-        this.entries.set(waypoint.id, { entity, color, size, scale, text })
+        this.entries.set(waypoint.id, { entity, color, size, scale, text, labelRange, labelOffset })
       }
     } finally {
       this.entities.resumeEvents()
@@ -74,6 +78,9 @@ export class CesiumCheckpointLayer {
       const role = roleNames[waypoint.type]
       const color = status === 'next' ? teal : status === 'current' ? current : status === 'passed' ? passed : regular
       const emphasis = status === 'next' || status === 'current'
+      const far = emphasis ? (waypoint.type === 'via' ? 2400 : 6500) : status === 'passed' ? 250 : activeLeg ? 1500 : 800
+      entry.labelRange.setValue(new DistanceDisplayCondition(8, far))
+      entry.labelOffset.setValue(new Cartesian2(0, status === 'next' ? -34 : -12))
       entry.color.setValue(color)
       entry.size.setValue(emphasis ? 13 : activeLeg ? 10 : waypoint.type === 'via' ? 6 : 8)
       entry.scale.setValue(emphasis ? 1 : activeLeg ? 0.9 : 0.8)

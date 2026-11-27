@@ -80,6 +80,26 @@ describe('route checkpoint state', () => {
   })
 })
 
+it('prioritizes the next label and shortens the range of a passed label while retaining its point', () => {
+  const { engine, guide } = setup()
+  const entities = new EntityCollection()
+  const layer = new CesiumCheckpointLayer(entities)
+  const now = JulianDate.now()
+  layer.replace(guide)
+  const update = () => layer.update(checkpointMarkers(guide, checkpointProgress(guide, engine.getSnapshot()),
+    engine.getSnapshot().leg?.id, 'all'))
+  const marker = entities.getById('checkpoint:inland-south')!
+  update()
+  expect(marker.label!.pixelOffset!.getValue(now).y).toBe(-34)
+  expect(marker.label!.distanceDisplayCondition!.getValue(now).far).toBe(6500)
+  engine.seek(95)
+  update()
+  expect(marker.label!.distanceDisplayCondition!.getValue(now).far).toBe(250)
+  expect(marker.point!.distanceDisplayCondition!.getValue(now).far).toBe(6500)
+  expect(marker.label!.pixelOffset!.getValue(now).y).toBe(-12)
+  layer.destroy()
+})
+
 it('updates existing Cesium entities and releases only its own entities on plan replacement and destruction', () => {
   const { engine, guide, plan, load } = setup()
   const entities = new EntityCollection()

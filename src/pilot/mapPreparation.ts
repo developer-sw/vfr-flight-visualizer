@@ -38,3 +38,37 @@ export function mapPreparation(layers: Layers, evidence: SceneTileEvidence | und
   const state = failed ? 'failed' : complete ? 'ready' : milliseconds >= mapWaitMs ? canContinue ? 'partial' : 'failed' : 'loading'
   return { state, readings, canContinue, milliseconds }
 }
+
+interface SceneObservation {
+  layers: Layers
+  evidence?: SceneTileEvidence
+  cameraApplied: boolean
+}
+
+export function observePreparation(sample: () => SceneObservation, publish: (value: Preparation) => void) {
+  const start = performance.now()
+  let lastEvidence = start
+  let settled = 0
+  let previous: Preparation | undefined
+  const timer = setInterval(() => {
+    const { layers, evidence, cameraApplied } = sample()
+    const fresh = evidence && evidence.observedAt > start && cameraApplied ? evidence : undefined
+    if (!fresh) settled = 0
+    else if (fresh.observedAt > lastEvidence) {
+      lastEvidence = fresh.observedAt
+      settled = fresh.globeSettled && fresh.terrainAtCamera && fresh.aerialObserved ? settled + 1 : 0
+    }
+    const next = mapPreparation(layers, fresh, cameraApplied, settled, Math.round(performance.now() - start))
+    if (next.state === 'loading' && next.milliseconds < 1000) return
+    if (previous?.state !== next.state || previous.canContinue !== next.canContinue ||
+        previous.readings.imagery !== next.readings.imagery || previous.readings.terrain !== next.readings.terrain ||
+        previous.readings.buildings !== next.readings.buildings) {
+      publish(next)
+      previous = next
+    }
+    const connectionFailed = [layers.imagery, layers.terrain].some(
+      status => status === 'error' || status === 'missing-token')
+    if (next.state === 'ready' || connectionFailed) clearInterval(timer)
+  }, 250)
+  return () => clearInterval(timer)
+}

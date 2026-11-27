@@ -1,10 +1,10 @@
 import { readFileSync } from 'node:fs'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { parseFlightPlanJson } from '../src/domain/flightPlanJson'
 import { FlightPlaybackEngine } from '../src/playback/FlightPlaybackEngine'
 import { buildMiniMap } from '../src/pilot/miniMap'
 import { checkpointProgress } from '../src/pilot/checkpoints'
-import { mapPreparation, mapWaitMs } from '../src/pilot/mapPreparation'
+import { mapPreparation, mapWaitMs, observePreparation, type Preparation } from '../src/pilot/mapPreparation'
 import type { SceneTileEvidence } from '../src/rendering/mapStatus'
 
 const source = parseFlightPlanJson(readFileSync(new URL('../public/samples/synthetic-flight-plan.json', import.meta.url), 'utf8'))
@@ -66,6 +66,23 @@ describe('route overview', () => {
     expect(map.locate(12, point)).toMatchObject({ x: map.width / 2, y: map.height / 2, covered: 0 })
   })
 
+  it('preserves coincident visits for navigation while reserving endpoint symbols in dense routes', () => {
+    const { guide } = playback()
+    const point = guide.visits[0].waypoint
+    const visits = Array.from({ length: 32 }, (_, i) => ({
+      seconds: i * 120,
+      waypoint: { ...point, id: String(i), type: i === 0 ? 'departure' as const :
+        i === 31 ? 'destination' as const : 'checkpoint' as const,
+      longitude: point.longitude + (i === 0 ? 0 : i === 31 ? 0.02 : 0.01) },
+    }))
+    visits[1].waypoint.longitude = point.longitude
+    visits[30].waypoint.longitude = visits[31].waypoint.longitude
+    const map = buildMiniMap({ ...guide, visits })
+    expect(map.symbols.map(marker => marker.waypoint.id)).toEqual(['0', '2', '31'])
+    expect(map.markers.map(marker => marker.waypoint.id)).toEqual(visits.map(visit => visit.waypoint.id))
+    expect(map.locate(visits[31].seconds, visits[31].waypoint).covered).toBeCloseTo(1)
+  })
+
   it('supplies only the active leg’s provided planned speed with its original unit', () => {
     const plan = structuredClone(syntheticPlan)
     plan.legs[0].plannedGroundSpeed = { value: 220, unit: 'km/h' }
@@ -82,6 +99,38 @@ const tiles: SceneTileEvidence = { observedAt: 2000, aerialObserved: true, terra
   buildingsSettled: true, buildingsVisible: false }
 
 describe('scene preparation', () => {
+  it('continues sampling after timeout and publishes late readiness once for the same camera', () => {
+    vi.useFakeTimers()
+    try {
+      const observed = vi.fn<(value: Preparation) => void>()
+      let evidence: SceneTileEvidence | undefined
+      const stop = observePreparation(() => ({ layers: connected, evidence, cameraApplied: true }), observed)
+      vi.advanceTimersByTime(mapWaitMs)
+      expect(observed.mock.lastCall?.[0].state).toBe('failed')
+      evidence = { ...tiles, observedAt: performance.now() }
+      vi.advanceTimersByTime(1500)
+      expect(observed.mock.lastCall?.[0].state).toBe('partial')
+      evidence = { ...tiles, observedAt: performance.now() }
+      vi.advanceTimersByTime(2500)
+      expect(observed.mock.calls.map(([p]) => p.state)).toEqual(['loading', 'failed', 'partial', 'ready'])
+      expect(vi.getTimerCount()).toBe(0)
+      stop()
+    } finally { vi.useRealTimers() }
+  })
+
+  it('releases the timer after a provider failure or camera replacement', () => {
+    vi.useFakeTimers()
+    try {
+      const publish = vi.fn()
+      const stop = observePreparation(() => ({ layers: connected, cameraApplied: false }), publish)
+      stop()
+      observePreparation(() => ({ layers: { ...connected, imagery: 'error' }, cameraApplied: false }), publish)
+      vi.advanceTimersByTime(mapWaitMs)
+      expect(publish).toHaveBeenCalledTimes(1)
+      expect(publish.mock.calls[0][0].state).toBe('failed')
+      expect(vi.getTimerCount()).toBe(0)
+    } finally { vi.useRealTimers() }
+  })
   it('requires camera, aerial data and sustained globe observations, and distinguishes absent building observation', () => {
     expect(mapPreparation(connected, tiles, false, 2, 650).state).toBe('loading')
     expect(mapPreparation(connected, { ...tiles, aerialObserved: false }, true, 2, 650).state).toBe('loading')
