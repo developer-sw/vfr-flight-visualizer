@@ -12,7 +12,7 @@
 | 개발 | `npm.cmd ci` 후 `npm.cmd run dev`, [개발 편집기](http://localhost:5173/?mode=editor) |
 | 수동 발표 실행 | `npm.cmd run build` 후 `npm.cmd run preview`, [발표 편집기](http://localhost:4173/?mode=editor) |
 | 샘플과 사용자 계획 | [가상 계획 재생](http://localhost:4173/?mode=pilot), [현재 탭에서 적용한 사용자 계획](http://localhost:4173/?mode=pilot&plan=custom) |
-| 공급자 진단 | [Cesium 지점 시험](http://localhost:4173/), [VWorld 별도 시험 화면](http://localhost:4173/vworld.html) |
+| 지도 진단 | [Cesium 지점 시험](http://localhost:4173/) |
 
 ### 내 자료로 재생하기
 
@@ -101,4 +101,4 @@ Chrome이 보고한 JS 힙은 시작 시 GC 후 89MiB, 1배속 분말 110~137MiB
 
 발표 PC에서 허용 주소·토큰, 인터넷, Chrome의 하드웨어 가속, 전체화면 해상도, 출발과 도착 양쪽의 지도 품질을 리허설한다. 사용자 계획은 JSON으로 따로 보관한다. 소스 전달 시 `.env.local`, `reference/`, `private-plans/`, 토큰이 들어가는 빌드 출력물은 제외한다. 발표자에게는 해당 환경 전용 브라우저 토큰을 설정한다.
 
-VWorld 인증키 발급 후 같은 좌표·높이·방위에서 국내 지형과 건물 표현 범위를 비교하고 공급자를 선정한다. 선정한 지도에 전체 재생과 사용자 계획을 적용해 다시 검증해야 한다. 현재 창틀은 단순화한 그래픽이며 R22 실물 참고 개선은 후속 작업이다. 지형·건물의 정확도와 EGM96의 모델 오차를 고려해 교육·발표용으로 사용한다.
+S11 검증 후 CesiumJS를 최종 지도 엔진으로 확정했다. VWorld 실지도 연결, 공급자 비교, 재생 엔진 연동은 이번 프로젝트 범위에서 제외했다. 현재 창틀은 단순화한 그래픽이며 R22 실물 참고 개선은 S12에서 진행한다. 지형·건물의 정확도와 EGM96의 모델 오차를 고려해 교육·발표용으로 사용한다. [S12~S15 로드맵](../README.md#남은-개발-단계)

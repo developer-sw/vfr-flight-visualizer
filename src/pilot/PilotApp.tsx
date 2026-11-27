@@ -381,7 +381,7 @@ export function PilotApp() {
         setExplore(!explore)
       }}>{explore ? '조종사 시점' : '지도 탐색'}</button></div>
       <p className="metadata">Space 재생·일시정지 · R 초기화 · F 전체화면 · H 정보·창틀 · ← → 지점 이동</p>
-      <nav className="renderer-nav"><a href="./">Cesium 테스트</a><a href="./vworld.html">VWorld 테스트</a></nav>
+      <nav className="renderer-nav"><a href="./">Cesium 테스트</a></nav>
       </> : <>
       <dl className="camera-reading">
         {data('현재 구간', plan === customPlanId && currentLegIndex >= 0 ? '구간 ' + (currentLegIndex + 1) : currentLeg ?? '—')}

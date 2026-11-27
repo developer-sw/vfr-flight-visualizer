@@ -95,7 +95,6 @@ export default function App() {
         </div>
         <nav className="renderer-nav" aria-label="렌더러">
           <span className="header-label" aria-current="page">Cesium ion</span>
-          <a href="./vworld.html">VWorld 테스트</a>
           <a href="./?mode=pilot">1인칭 자동 재생</a>
           <a href="./?mode=editor">비행계획 편집</a>
         </nav>
