@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { FlightPlaybackEngine } from '../src/playback/FlightPlaybackEngine'
 import { PilotCamera, type CameraPose, type PilotReading, type PilotRenderer } from '../src/pilot/camera'
 import { readEgm96, resolveHeight } from '../src/pilot/height'
+import { defaultPresentation } from '../src/pilot/presentation'
 
 const plan = JSON.parse(readFileSync(new URL('../public/samples/synthetic-lakefront.json', import.meta.url), 'utf8'))
 const bytes = readFileSync(new URL('../public/egm96_15.gtx', import.meta.url))
@@ -47,10 +48,11 @@ function setup(input: unknown = plan) {
   }
   const readings: PilotReading[] = []
   const session = new PilotCamera(engine, renderer, value => readings.push(value))
+  session.planChanged()
   session.geoid = grid
   session.connect()
   const tick = (ms = 250) => { now += ms; frame?.(now); return actual }
-  return { session, engine, tick, renderer, remove, readings }
+  return { session, engine, tick, renderer, remove, readings, advanceTime: (ms: number) => { now += ms } }
 }
 
 describe('pilot camera integration with the S03 engine', () => {
@@ -169,5 +171,134 @@ describe('pilot camera integration with the S03 engine', () => {
     vi.mocked(renderer.groundHeight).mockReturnValue(500)
     expect(tick()).toEqual(pose)
     expect(readings.at(-1)!.message).toContain('지표면 아래')
+  })
+})
+
+describe('presentation endpoints', () => {
+  const settings = { ...defaultPresentation, departure: true, arrival: true, departureSeconds: 2, arrivalSeconds: 2 }
+
+  it('runs a full presentation with a stable route clock, continuous heights and a held landing pose', () => {
+    const input = structuredClone(plan)
+    const { session, tick, readings, renderer } = setup(input)
+    const latest = () => readings.at(-1)!
+    session.configure(settings)
+    expect(latest()).toMatchObject({ phase: 'ground-start', camera: { ellipsoidMeters: 182.5 } })
+    session.play()
+    tick(0)
+    tick(500)
+    expect(latest()).toMatchObject({ phase: 'departure-animation', snapshot: { elapsedSeconds: 0 } })
+    session.pause()
+    const held = tick(500)
+    session.look(20, 25)
+    expect(tick(500)).toMatchObject({ latitude: held.latitude, ellipsoidMeters: held.ellipsoidMeters, pitch: -8 })
+    session.center()
+    session.setSpeed(60)
+    session.play()
+    tick(250)
+    tick(750)
+    expect(latest().animation).toEqual({ seconds: 1.25, totalSeconds: 2 })
+    const routeStart = tick(750)
+    expect(routeStart.ellipsoidMeters).toBeCloseTo(255.59844)
+    expect(latest()).toMatchObject({ phase: 'route-playback', snapshot: { state: 'playing', elapsedSeconds: 0 } })
+    for (let i = 0; i < 11; i++) tick(500)
+    expect(latest()).toMatchObject({ phase: 'arrival-animation', state: 'playing',
+      snapshot: { elapsedSeconds: 330, state: 'completed' } })
+    expect(latest().camera.ellipsoidMeters).toBeCloseTo(270.81586)
+    tick(1000)
+    session.explore(true)
+    tick(500)
+    session.explore(false)
+    expect(tick(500).ellipsoidMeters).toBeCloseTo((270.81586 + 182.5) / 2)
+    expect(latest().state).toBe('paused')
+    session.play()
+    tick(500)
+    const landing = tick(1000)
+    expect(latest()).toMatchObject({ state: 'completed', phase: 'ground-end' })
+    expect(landing).toMatchObject({ latitude: 41.888, longitude: -87.615, ellipsoidMeters: 182.5 })
+    expect(tick(1000)).toEqual(landing)
+    session.play()
+    expect(latest()).toMatchObject({ state: 'playing', phase: 'departure-animation',
+      snapshot: { elapsedSeconds: 0, speedMultiplier: 60 } })
+    session.reset()
+    expect(latest()).toMatchObject({ state: 'ready', phase: 'ground-start', snapshot: { elapsedSeconds: 0 } })
+    expect(renderer.onFrame).toHaveBeenCalledOnce()
+    expect(input).toEqual(plan)
+  })
+
+  it('cancels animation on seek, snaps to the full endpoint and skips cues in selected-leg mode', () => {
+    const { session, engine, tick, readings } = setup()
+    const latest = () => readings.at(-1)!
+    session.configure(settings)
+    session.play()
+    tick()
+    session.seekFromSlider(50)
+    expect(latest()).toMatchObject({ phase: 'route-playback', snapshot: { elapsedSeconds: 50 } })
+    session.seekFromSlider(330)
+    expect(latest()).toMatchObject({ state: 'completed', phase: 'ground-end', camera: { ellipsoidMeters: 182.5 } })
+    session.playLeg('demo-leg-2')
+    expect(latest()).toMatchObject({ state: 'playing', phase: 'route-playback', snapshot: { selectedLegId: 'demo-leg-2' } })
+    engine.setSpeedMultiplier(60)
+    for (let i = 0; i < 5; i++) tick(500)
+    expect(latest()).toMatchObject({ state: 'completed', phase: 'route-playback' })
+    expect(latest().camera.ellipsoidMeters).toBeCloseTo(270.81586)
+    session.play()
+    expect(latest().snapshot.selectedLegId).toBe('demo-leg-2')
+  })
+
+  it('distinguishes pending terrain, failed terrain and unavailable EGM96 without fabricating a ground pose', async () => {
+    const { session, engine, tick, readings, renderer } = setup()
+    const latest = () => readings.at(-1)!
+    let fail!: (reason: Error) => void
+    renderer.sampleEndpointGround = vi.fn(() => new Promise<number>((_, reject) => { fail = reject }))
+    session.configure({ ...settings, arrival: false })
+    expect(latest()).toMatchObject({ applied: false, message: expect.stringContaining('조회 중') })
+    session.play()
+    expect(engine.isPlaying).toBe(false)
+    fail(new Error('No tiles'))
+    await Promise.resolve()
+    await Promise.resolve()
+    tick()
+    expect(latest()).toMatchObject({ applied: true, phase: 'route-playback',
+      message: expect.stringContaining('생략') })
+    session.play()
+    expect(engine.isPlaying).toBe(true)
+    session.reset()
+    session.planChanged()
+    session.geoid = undefined
+    renderer.sampleEndpointGround = undefined
+    tick()
+    expect(latest()).toMatchObject({ applied: false, message: expect.stringContaining('타원체') })
+    expect(engine.isPlaying).toBe(false)
+  })
+
+  it('respects cue toggles and avoids duplicating an original climb or descent connected to ground', () => {
+    const input = structuredClone(plan)
+    for (const leg of input.legs) leg.altitudeReference = 'AGL'
+    input.legs[0].startAltitude = { value: 0, unit: 'm' }
+    input.legs[1].endAltitude = { value: 1, unit: 'm' }
+    const { session, tick, readings } = setup(input)
+    const latest = () => readings.at(-1)!
+    session.configure(settings)
+    expect(latest()).toMatchObject({ phase: 'route-playback', message: expect.stringContaining('원본 구간') })
+    session.play()
+    expect(latest()).toMatchObject({ phase: 'route-playback', state: 'playing' })
+    session.seekFromSlider(330)
+    expect(latest()).toMatchObject({ phase: 'route-playback', state: 'completed', camera: { ellipsoidMeters: 181 } })
+    session.reset()
+    session.configure(defaultPresentation)
+    tick()
+    expect(latest()).toMatchObject({ phase: 'route-playback', message: '' })
+  })
+
+  it('starts arrival if a speed change crosses the route endpoint between frame callbacks', () => {
+    const { session, tick, readings, advanceTime } = setup()
+    session.configure({ ...settings, departure: false })
+    session.seekFromSlider(329.9)
+    session.play()
+    advanceTime(200)
+    session.setSpeed(5)
+    expect(readings.at(-1)).toMatchObject({ phase: 'arrival-animation', state: 'playing' })
+    tick()
+    expect(readings.at(-1)?.snapshot.elapsedSeconds).toBe(330)
   })
 })

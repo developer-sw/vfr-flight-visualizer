@@ -32,6 +32,8 @@ npm.cmd run dev
 
 S04 [1인칭 자동 재생](http://localhost:5173/?mode=pilot)은 Cesium에서 가상 도심 AMSL 계획과 해상 AGL 계획을 재생합니다. 마우스로 지도를 드래그해 시선을 바꾸고 ‘정면 복귀’로 돌아갑니다. [고도 모델과 실측 결과](docs/s04-pilot-camera.md)
 
+S05의 지상 시점은 **발표용 지상 연출**에서 ‘이륙 연출’과 ‘착륙 연출’을 켜면 표시됩니다. 각 연출의 길이와 지상 카메라 높이를 설정할 수 있습니다. [사용 방법과 검증 기록](docs/s05-takeoff-landing.md)
+
 ## VWorld 3D 비교 화면
 
 개발 서버의 [VWorld 테스트](http://localhost:5173/vworld.html)는 같은 두 지점과 높이를 사용합니다. VWorld에 `http://localhost:5173/vworld-map.html`을 SDK 서비스 URL로 등록하고 3D 지도 API 개발키를 발급받으세요. `.env.local`에 `VITE_VWORLD_API_KEY`를 설정한 뒤 서버를 다시 시작하면 됩니다. 프로덕션 미리보기에서 VWorld를 실행할 때는 4173 포트의 SDK 주소도 키의 허용 범위에 포함되어야 합니다. [발급 및 비교 조건](docs/s01-3-vworld-validation.md)

@@ -32,6 +32,13 @@ export interface PlaybackSnapshot {
   issues: readonly Readonly<PlaybackIssue>[]
 }
 
+export interface PlaybackEndpoint {
+  position: Position
+  altitude: NonNullable<PlaybackSnapshot['plannedAltitude']>
+  otherAltitudeMeters: number
+  stationary: boolean
+}
+
 export class FlightPlaybackEngine {
   private state: PlaybackState = 'idle'
   private timeline: PlaybackTimeline | null = null
@@ -63,6 +70,32 @@ export class FlightPlaybackEngine {
     this.lastMs = null
     this.anchorMs = null
     this.state = this.timeline ? 'ready' : this.issues.length ? 'error' : 'idle'
+  }
+
+  getLegIds() {
+    return this.timeline?.legs.map(({ leg }) => leg.id) ?? []
+  }
+
+  get isPlaying() { return this.state === 'playing' }
+
+  getEndpoints(): { departure: PlaybackEndpoint; arrival: PlaybackEndpoint } | null {
+    if (!this.timeline) return null
+    const first = this.timeline.legs[0]
+    const last = this.timeline.legs[this.timeline.legs.length - 1]
+    return {
+      departure: {
+        position: first.path.sample(0),
+        altitude: { value: first.startMeters, unit: 'm', reference: first.leg.altitudeReference },
+        otherAltitudeMeters: first.endMeters,
+        stationary: first.path.distanceMeters === 0,
+      },
+      arrival: {
+        position: last.path.sample(1),
+        altitude: { value: last.endMeters, unit: 'm', reference: last.leg.altitudeReference },
+        otherAltitudeMeters: last.startMeters,
+        stationary: last.path.distanceMeters === 0,
+      },
+    }
   }
 
   private get end() { return this.selected?.end ?? this.timeline?.totalSeconds ?? 0 }

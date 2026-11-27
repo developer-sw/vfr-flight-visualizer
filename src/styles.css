@@ -23,6 +23,9 @@
 .pilot-buttons button, .pilot-panel select { padding: 0.35rem 0.55rem; border: 1px solid #546a74; border-radius: 0.3rem; background: #10212d; color: inherit; font: inherit; }
 .pilot-panel .camera-reading { border-top: 1px solid var(--line); padding-top: 0.5rem; margin-top: 0.65rem; }
 .pilot-error { margin-top: 0.5rem; color: #ffc7a5; }
+.pilot-cues { display: flex; flex-wrap: wrap; gap: 0.35rem 0.8rem; margin: 0.65rem 0 0; padding: 0.4rem 0.45rem; border: 1px solid var(--line); }
+.pilot-cues legend { font-size: 0.85rem; }
+.pilot-cues label { margin: 0; }
 body { margin: 0; }
 button { font: inherit; }
 button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }

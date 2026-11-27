@@ -8,7 +8,20 @@ import type { PilotRenderer } from './camera'
 
 export function createPilotRenderer(container: HTMLElement, token: string, updates: MapEvents): PilotRenderer {
   let terrain: TerrainProvider | undefined
-  const map = createMapViewer(container, token, { ...updates, terrainReady: (provider) => { terrain = provider } })
+  let finishTerrain!: (provider?: TerrainProvider) => void
+  const terrainReady = new Promise<TerrainProvider | undefined>((resolve) => { finishTerrain = resolve })
+  if (!token) finishTerrain()
+  const map = createMapViewer(container, token, {
+    ...updates,
+    layer(id, status) {
+      if (id === 'terrain' && status === 'error') finishTerrain()
+      updates.layer(id, status)
+    },
+    terrainReady(provider) {
+      terrain = provider
+      finishTerrain(provider)
+    },
+  })
   const { scene, camera } = map.viewer
   const controller = scene.screenSpaceCameraController
   controller.enableCollisionDetection = false
@@ -31,6 +44,11 @@ export function createPilotRenderer(container: HTMLElement, token: string, updat
       const p = camera.positionCartographic
       return { latitude: CesiumMath.toDegrees(p.latitude), longitude: CesiumMath.toDegrees(p.longitude),
         ellipsoidMeters: p.height, heading: CesiumMath.toDegrees(camera.heading), pitch: CesiumMath.toDegrees(camera.pitch) }
+    },
+    async sampleEndpointGround({ latitude, longitude }) {
+      const provider = await terrainReady
+      if (!provider || closed) throw new Error('Terrain provider unavailable')
+      return getGroundHeight(provider, latitude, longitude)
     },
     groundHeight({ latitude, longitude }) {
       if (!terrain) return
@@ -56,6 +74,6 @@ export function createPilotRenderer(container: HTMLElement, token: string, updat
       controller.enableInputs = enabled
       controller.enableCollisionDetection = enabled
     },
-    destroy() { closed = true; map.destroy() },
+    destroy() { closed = true; finishTerrain(); map.destroy() },
   }
 }
