@@ -79,11 +79,6 @@ html, body, #root { min-width: 0; margin: 0; }
 .pilot-panel .pilot-buttons, .pilot-panel .renderer-nav { margin-top: 0.6rem; }
 .pilot-buttons { display: flex; align-items: center; gap: 0.4rem; }
 .pilot-panel .camera-reading { border-top: 1px solid var(--line); padding-top: 0.5rem; margin-top: 0.65rem; }
-.pilot-error { grid-area: 1 / 1; place-self: end start; position: relative; overflow-wrap: anywhere; max-width: min(40rem, 92%); padding: 0.65rem; background: #211b20ee; color: #ffd0b7; border: 1px solid #a57660; border-radius: 0.45rem; }
-.pilot-notice { display: flex; gap: .5rem; align-items: center; padding: .25rem .25rem .25rem .65rem; }
-.pilot-notice span { min-width: 0; }
-.pilot-notice button { flex: 0 0 44px; min-height: 44px; padding: 0; border: 0; color: inherit; background: transparent; font-size: 1.4rem; pointer-events: auto; }
-.pilot-notice button:hover, .pilot-notice button:focus-visible { background: #49363a; }
 .pilot-console { position: relative; grid-row: 3; justify-self: center; width: calc(100% - 2 * var(--pilot-inset)); border: 1px solid #394f5d; border-radius: 0.75rem; background: #0b1722f5; padding: 0.7rem 0.85rem; min-width: 0; }
 .pilot-console-status { display: flex; align-items: center; flex-wrap: wrap; gap: 0.35rem 1.2rem; }
 .pilot-console-status dd { color: var(--accent); }

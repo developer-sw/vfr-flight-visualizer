@@ -78,7 +78,10 @@ try {
   }
   await page.goto(address('?mode=pilot&plan=custom'))
   await pilot('가상 도심 경로')
-  await page.getByRole('alert').filter({ hasText: '적용된 사용자 계획이 없어' }).waitFor()
+  const fallback = page.getByText('적용된 사용자 계획이 없어', { exact: false })
+  assert.equal(await fallback.count(), 0)
+  await button('진단').click()
+  await fallback.waitFor()
   await page.goto(address('?mode=map'))
   await heading('지도 연결 진단').waitFor()
   await page.getByText('World Terrain', { exact: true }).waitFor()

@@ -191,10 +191,10 @@ export function PilotApp() {
     layers, metrics.tileEvidence, !!reading?.applied, atArrival)
   const mapReady = initialMap?.state === 'ready' || (!!viewKey && acceptedMap === viewKey)
   const ticks = useMemo(() => timelineLayout(guide, total), [guide, total])
-  const ready = mapReady && !!token && !fatal && !planError && loaded === plan && !explore && !!reading?.applied &&
+  const blockedReason = fatal || planError || (!token && '실제 지도 재생에는 Cesium ion 토큰이 필요합니다.') ||
+    (altitude?.reference === 'AMSL' && geoidError && 'EGM96 격자 오류 · AMSL 카메라 적용 보류')
+  const ready = mapReady && !blockedReason && loaded === plan && !explore && !!reading?.applied &&
     [layers.imagery, layers.terrain].every((s) => s === 'ready' || s === 'tile-error')
-  const message = fatal || planError || (!token && '실제 지도 재생에는 Cesium ion 토큰이 필요합니다.') ||
-    (altitude?.reference === 'AMSL' && geoidError && 'EGM96 격자 오류 · AMSL 카메라 적용 보류') || reading?.message
   const data = (name: string, value: string) => <div key={name}><dt>{name}</dt><dd title={value}>{value}</dd></div>
   const canSeek = !explore && loaded === plan
   function jump(direction: 'previous' | 'next') {
@@ -345,14 +345,6 @@ export function PilotApp() {
           proceed={initialMap.state === 'partial' && !mapReady ? () => setAcceptedMap(viewKey) : undefined} />}
       {arrivalMap && showHud && <MapPreparationNotice preparation={arrivalMap} arrival
         retry={arrivalMap.state === 'partial' || arrivalMap.state === 'failed' ? retryMap : undefined} />}
-      {message || (requested === customPlanId && !applied.plan) ?
-        <p className="pilot-error" role="alert">{message || applied.error || '적용된 사용자 계획이 없어 가상 샘플을 표시합니다.'}</p>
-        : reading?.notice && <div className="pilot-error pilot-notice">
-          <span role="status">{reading.notice.text}</span>
-          <button type="button" aria-label="연출 안내 닫기" onClick={() => {
-            if (reading.notice) session.current?.dismissNotice(reading.notice)
-          }}>×</button>
-        </div>}
 
       {!presenting && panel && <aside className="pilot-panel" aria-label={panel === 'settings' ? '재생 설정' : '개발자 진단'}>
         <div className="pilot-panel-heading"><h2>{panel === 'settings' ? '재생 설정' : '개발자 진단'}</h2>
@@ -416,6 +408,10 @@ export function PilotApp() {
         <p className="metadata">Space 재생·일시정지 · R 초기화 · F 전체화면 · H 정보·창틀 · ← → 지점 이동</p>
         </> : <>
         <nav className="renderer-nav" aria-label="지도 진단"><a href={mapDiagnosticsUrl}>지도 연결 진단</a></nav>
+        {blockedReason && <p role="alert">{blockedReason}</p>}
+        {reading?.message && <p>{reading.message}</p>}
+        {requested === customPlanId && !applied.plan &&
+          <p>{applied.error || '적용된 사용자 계획이 없어 가상 샘플을 표시합니다.'}</p>}
         <dl className="camera-reading">
           {data('현재 구간', plan === customPlanId && currentLegIndex >= 0 ? '구간 ' + (currentLegIndex + 1) : currentLeg ?? '—')}
           {data('계획 고도 (m)', altitude ? altitude.value.toFixed(1) + ' m ' + altitude.reference : '—')}
@@ -448,7 +444,7 @@ export function PilotApp() {
           {data('최장 프레임 / 100 ms 이상', (metrics.worstFrameMs ?? '—') + ' ms / ' + (metrics.over100ms ?? '—'))}
           {data('지형·영상 / 건물 대기', (metrics.globeTiles ?? '—') + ' / ' + (metrics.buildingTiles ?? '—'))}
         </dl>
-        {token && (fatal || Object.values(layers).some(s => s === 'error' || s === 'tile-error')) &&
+        {token && (fatal || geoidError || Object.values(layers).some(s => s === 'error' || s === 'tile-error')) &&
           (mapReady || !initialMap) && <button onClick={retryMap}>지도 다시 연결</button>}
         </>}
       </aside>}
@@ -456,7 +452,8 @@ export function PilotApp() {
     <footer className="pilot-console" aria-label="재생 제어">
       <dl className="pilot-console-status">
         {data('시각적 단계', reading ? phases[reading.phase] : '—')}
-        {data('상태', explore ? '지도 탐색' : reading?.pausedByVisibility ? '화면 숨김 · 일시정지' : states[state])}
+        {data('상태', blockedReason ? '재생 불가 · 진단 확인' : explore ? '지도 탐색' :
+          reading?.pausedByVisibility ? '화면 숨김 · 일시정지' : states[state])}
         {reading?.animation && data('연출 시간', reading.animation.seconds.toFixed(1) + ' / ' + reading.animation.totalSeconds + ' s')}
       </dl>
       <div className="pilot-timeline">
