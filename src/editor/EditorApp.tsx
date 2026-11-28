@@ -1,4 +1,4 @@
-import { cloneElement, useRef, useState } from 'react'
+import { cloneElement, useEffect, useRef, useState } from 'react'
 import type { HTMLAttributes, ReactElement } from 'react'
 import { altitudeReferences, altitudeUnits, dataSourceKinds, distanceUnits, durationUnits, speedUnits, waypointTypes } from '../domain/flightPlan'
 import type { DataSource, Waypoint } from '../domain/flightPlan'
@@ -10,6 +10,7 @@ import { readAppliedPlan, readPlanFile, samples, storeAppliedPlan } from './plan
 import { ImportPanel, OriginalRows } from './ImportPanel'
 import { PresentationControls } from '../PresentationControls'
 import { checkpointLabels, checkpointModes, defaultPresentation, type CheckpointMode } from '../domain/presentationSettings'
+import { appliedPilotUrl, mapDiagnosticsUrl, pilotUrl } from '../navigation'
 
 const pointTypes: Record<Waypoint['type'], string> = { departure: '출발지', checkpoint: '체크포인트', via: '경유점', destination: '목적지' }
 const sourceNames = { user: '직접 입력', reference: '참고 자료', synthetic: '가상 데이터' }
@@ -19,12 +20,11 @@ const timingLabels = {
   'coordinate-distance-and-speed': '좌표 거리·속도로 산출',
 }
 
-function initial() {
+function appliedPlan() {
   try {
-    const { plan, error } = readAppliedPlan(sessionStorage)
-    return { draft: plan ? toDraft(plan) : newDraft(), error }
+    return readAppliedPlan(sessionStorage)
   } catch {
-    return { draft: newDraft(), error: '이 탭의 적용 계획을 읽을 수 없습니다. JSON 파일로 계속 편집할 수 있습니다.' }
+    return { plan: null, error: '이 탭의 적용 계획을 읽을 수 없습니다. JSON 파일로 계속 편집할 수 있습니다.' }
   }
 }
 
@@ -43,8 +43,9 @@ function OrderButtons({ name, index, size, move, remove }: {
 }
 
 export function EditorApp() {
-  const [start] = useState(initial)
-  const [draft, setDraft] = useState(start.draft)
+  const [start] = useState(appliedPlan)
+  const [draft, setDraft] = useState(() => start.plan ? toDraft(start.plan) : newDraft())
+  const [hasAppliedPlan, setHasAppliedPlan] = useState(!!start.plan)
   const [notice, setNotice] = useState(start.error)
   const [result, setResult] = useState<ReturnType<typeof inspectDraft> | null>(null)
   const [importIssues, setImportIssues] = useState<PlaybackIssue[]>([])
@@ -53,6 +54,15 @@ export function EditorApp() {
   const [importSession, setImportSession] = useState(0)
   const revision = useRef(0)
   const issues = result?.issues ?? []
+
+  useEffect(() => {
+    // A history entry restored from the back-forward cache keeps its in-memory draft.
+    const refreshShortcut = (event: PageTransitionEvent) => {
+      if (event.persisted) setHasAppliedPlan(!!appliedPlan().plan)
+    }
+    window.addEventListener('pageshow', refreshShortcut)
+    return () => window.removeEventListener('pageshow', refreshShortcut)
+  }, [])
 
   function edit(next: PlanDraft) {
     revision.current++
@@ -117,7 +127,8 @@ export function EditorApp() {
     if (!plan) return
     try {
       if (!storeAppliedPlan(sessionStorage, plan)) return
-      location.assign('./?mode=pilot&plan=custom')
+      setHasAppliedPlan(true)
+      location.assign(appliedPilotUrl)
     } catch {
       setNotice('이 탭에 계획을 적용할 수 없습니다. JSON 파일로 저장할 수 있습니다.')
     }
@@ -191,8 +202,16 @@ export function EditorApp() {
 
   return <main className="editor-shell">
     <header className="editor-header">
-      <div><h1>비행계획 편집</h1><p className="metadata">교육 발표용 가상 시각화 · 실제 항법에 사용할 수 없습니다.</p></div>
-      <nav className="renderer-nav"><a href="./?mode=pilot&plan=custom">1인칭 재생</a><a href="./">지도 테스트</a></nav>
+      <div>
+        <p className="editor-product">VFR Flight Visualizer</p>
+        <h1>비행계획 편집</h1>
+        <p className="metadata">교육 발표용 가상 시각화 · 실제 항법에 사용할 수 없습니다.</p>
+      </div>
+      <nav className="renderer-nav" aria-label="화면 이동">
+        {hasAppliedPlan
+          ? <a href={appliedPilotUrl}>적용된 계획 재생</a>
+          : <a href={pilotUrl}>가상 샘플 재생</a>}
+      </nav>
     </header>
     <div className="editor-toolbar editor-actions">
       <button onClick={() => { edit(newDraft()); setImportSession(value => value + 1) }}>새 계획</button>
@@ -213,7 +232,9 @@ export function EditorApp() {
       <button onClick={save}>JSON 저장</button>
       <button className="editor-primary" onClick={apply}>검증 후 재생</button>
     </div>
-    <p className="metadata">편집 내용은 검증 후 재생을 누를 때 적용됩니다. 계속 보관하려면 JSON으로 저장하세요.</p>
+    <p className="metadata">편집 내용은 검증 후 재생을 누를 때 적용됩니다. 계속 보관하려면 JSON으로 저장하세요.
+      {' '}<a className="editor-diagnostics" href={mapDiagnosticsUrl}>지도 연결 진단</a>
+    </p>
     {notice && <p role="status" className="editor-notice">{notice}</p>}
     {(issues.length > 0 || importIssues.length > 0) && <ul aria-label="검증 결과" className="editor-messages">
       {(importIssues.length ? importIssues : issues).map((issue, i) => <li key={i} data-severity={issue.severity}>

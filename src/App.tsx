@@ -4,6 +4,7 @@ import { createCesiumScene } from './rendering/CesiumViewer'
 import type { LayerId, LayerStatus, SceneMetrics, ViewStatus } from './rendering/CesiumViewer'
 import { testHeights, testSites } from './rendering/testViews'
 import type { TestHeight, TestSite } from './rendering/testViews'
+import { editorUrl, pilotUrl } from './navigation'
 
 const token = import.meta.env.VITE_CESIUM_ION_TOKEN?.trim() ?? ''
 const initialLayerStatus = token ? 'loading' : 'missing-token'
@@ -28,7 +29,7 @@ const viewStatusLabels: Record<ViewStatus, string> = {
   error: 'AGL 시점을 적용할 수 없음',
 }
 
-export default function App() {
+export default function MapDiagnostics() {
   const canvasRef = useRef<HTMLDivElement>(null)
   const sceneRef = useRef<ReturnType<typeof createCesiumScene>>(null)
   const [site, setSite] = useState<TestSite>(testSites[0])
@@ -91,12 +92,15 @@ export default function App() {
       <header className="app-header">
         <div className="brand">
           <span className="brand-mark" aria-hidden="true"><i /></span>
-          <h1>VFR Flight Visualizer</h1>
+          <div>
+            <p className="editor-product">VFR Flight Visualizer</p>
+            <h1>지도 연결 진단</h1>
+            <p className="metadata">교육 발표용 가상 시각화 · 실제 항법에 사용할 수 없습니다.</p>
+          </div>
         </div>
-        <nav className="renderer-nav" aria-label="렌더러">
-          <span className="header-label" aria-current="page">Cesium ion</span>
-          <a href="./?mode=pilot">1인칭 자동 재생</a>
-          <a href="./?mode=editor">비행계획 편집</a>
+        <nav className="renderer-nav" aria-label="화면 이동">
+          <a href={editorUrl}>비행계획 편집</a>
+          <a href={pilotUrl}>가상 샘플 재생</a>
         </nav>
       </header>
 
@@ -123,7 +127,7 @@ export default function App() {
           )}
         </section>
 
-        <aside className="sidebar" aria-label="렌더링 테스트 설정">
+        <aside className="sidebar" aria-label="지도 연결 진단 설정">
           <TestViewControls
             site={site}
             height={height}

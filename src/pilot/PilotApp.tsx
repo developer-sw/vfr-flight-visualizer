@@ -18,6 +18,7 @@ import { MapPreparationNotice } from './MapPreparationNotice'
 import { PresentationControls } from '../PresentationControls'
 import type { PlaybackSettings } from '../domain/flightPlan'
 import { useMapPreparation } from './useMapPreparation'
+import { editorUrl, mapDiagnosticsUrl } from '../navigation'
 
 const token = import.meta.env.VITE_CESIUM_ION_TOKEN?.trim() ?? ''
 const initial = token ? 'loading' : 'missing-token'
@@ -297,7 +298,7 @@ export function PilotApp() {
       </div>
       <nav aria-label="보기 모드" className="pilot-mode-buttons">
         {!presenting && <>
-          <a href="./?mode=editor">계획 편집</a>
+          <a href={editorUrl}>계획 편집</a>
           <button aria-pressed={panel === 'settings'} onClick={() => setPanel(panel === 'settings' ? null : 'settings')}>설정</button>
           <button aria-pressed={panel === 'diagnostics'} onClick={() => setPanel(panel === 'diagnostics' ? null : 'diagnostics')}>진단</button>
         </>}
@@ -407,8 +408,8 @@ export function PilotApp() {
           setExplore(!explore)
         }}>{explore ? '조종사 시점' : '지도 탐색'}</button></div>
         <p className="metadata">Space 재생·일시정지 · R 초기화 · F 전체화면 · H 정보·창틀 · ← → 지점 이동</p>
-        <nav className="renderer-nav"><a href="./">Cesium 테스트</a></nav>
         </> : <>
+        <nav className="renderer-nav" aria-label="지도 진단"><a href={mapDiagnosticsUrl}>지도 연결 진단</a></nav>
         <dl className="camera-reading">
           {data('현재 구간', plan === customPlanId && currentLegIndex >= 0 ? '구간 ' + (currentLegIndex + 1) : currentLeg ?? '—')}
           {data('계획 고도 (m)', altitude ? altitude.value.toFixed(1) + ' m ' + altitude.reference : '—')}

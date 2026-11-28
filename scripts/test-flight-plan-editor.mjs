@@ -5,12 +5,12 @@ import { mkdir, readFile } from 'node:fs/promises'
 import { URL } from 'node:url'
 import { Buffer } from 'node:buffer'
 import { chromium } from 'playwright-core'
+import { enterFullscreen, permitPlayback } from './test-pilot-integration.mjs'
 
 const host = new URL(process.argv[2] ?? 'http://localhost:4173')
 const browser = await chromium.launch({ channel: 'chrome', headless: false })
 try {
-  const viewport = { width: 1920, height: 1080 }
-  const page = await browser.newPage({ viewport, screen: viewport, deviceScaleFactor: 1, acceptDownloads: true })
+  const page = await browser.newPage({ viewport: null, acceptDownloads: true })
   const errors = []
   const assets = {}
   page.on('pageerror', error => errors.push(error.name))
@@ -19,7 +19,7 @@ try {
     const id = url.pathname.match(/^\/v1\/assets\/(1|2|96188)\/endpoint$/)?.[1]
     if (url.hostname === 'api.cesium.com' && id) assets[id] = response.status()
   })
-  await page.goto(new URL('/?mode=editor', host).href)
+  await page.goto(new URL('/', host).href)
   await mkdir('test-results', { recursive: true })
   const button = name => page.getByRole('button', { name, exact: true })
   const field = name => page.getByText(name, { exact: true }).locator('..').locator('dd')
@@ -118,8 +118,9 @@ try {
   await button('진단').click()
   await expectField('방위 / 피치', '359.0° / -4.0°')
   await page.screenshot({ path: 'test-results/s08-' + host.port + '-takeoff-heading.png' })
-  await button('전체화면').click()
+  await enterFullscreen(page)
   await page.getByLabel('배속').selectOption('10')
+  await permitPlayback(page)
   await button('재생').click()
   await expectField('시각적 단계', '이륙 연출')
   await expectField('방위 / 피치', '359.0° / -4.0°')
@@ -148,6 +149,7 @@ try {
   await button('구간 재생').click()
   await button('진단').click()
   await expectField('현재 구간', '구간 2')
+  await button('패널 닫기').click()
   await expectField('도달·통과 / 전체', '1 / 2')
   await button('일시정지').click()
   const paused = await timeline.inputValue()
@@ -163,8 +165,11 @@ try {
   await expectField('현재 지점', names[0])
   await button('설정').click()
   await page.getByLabel('가상 계획').selectOption('synthetic-inland')
+  await button('패널 닫기').click()
   await expectField('현재 지점', '남쪽 잔디밭')
+  await button('설정').click()
   await page.getByLabel('가상 계획').selectOption('custom')
+  await button('패널 닫기').click()
   await expectField('현재 지점', names[0])
   assert.equal(await page.getByRole('slider').inputValue(), '0')
   assert.equal(await page.locator('.cesium-host canvas').count(), 1)
@@ -173,7 +178,7 @@ try {
   await editorPlan.fill('')
   await button('검증 후 재생').click()
   await page.getByRole('status').filter({ hasText: '입력 오류' }).waitFor()
-  await page.getByRole('link', { name: '1인칭 재생' }).click()
+  await page.getByRole('link', { name: '적용된 계획 재생' }).click()
   await expectField('현재 지점', names[0])
   await button('설정').click()
   assert.equal(await page.getByLabel('가상 계획').inputValue(), 'custom')

@@ -19,9 +19,9 @@ if not exist .env.local (
 )
 call npm.cmd run build
 if errorlevel 1 goto :failed
-echo Editor: http://localhost:4173/?mode=editor
+echo Editor: http://localhost:4173/
 echo Stop the server with Ctrl+C.
-call npm.cmd run preview -- --open "/?mode=editor"
+call npm.cmd run preview -- --open "/"
 if errorlevel 1 goto :failed
 exit /b 0
 

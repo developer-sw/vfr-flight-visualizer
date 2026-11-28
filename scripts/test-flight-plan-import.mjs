@@ -12,7 +12,10 @@ const s14 = process.argv.includes('--s14')
 const outputRoot = process.argv.includes('--stability') ? 'test-results/s14-p/' + new Date().toISOString().replace(/[:.]/g, '-') :
   process.argv.includes('--responsive') ? 'test-results/s14-r' : 'test-results'
 const output = s14 ? outputRoot + '/s14-integration' : process.argv.includes('--s13') ? outputRoot + '/s13-integration' : outputRoot
-const browser = await chromium.launch({ channel: 'chrome', headless: false })
+// Keep the fixed CSS viewport visible on a high-DPI desktop during integration tests.
+const browser = await chromium.launch({
+  channel: 'chrome', headless: false, args: ['--start-maximized', '--force-device-scale-factor=1'],
+})
 try {
   const viewport = { width: 1920, height: 1080 }
   const page = await browser.newPage({ viewport, screen: viewport, deviceScaleFactor: 1, acceptDownloads: true })

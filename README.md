@@ -16,7 +16,7 @@ if (-not (Test-Path .env.local)) { Copy-Item .env.example .env.local }
 npm.cmd run dev
 ```
 
-개발 주소는 [http://localhost:5173/](http://localhost:5173/)입니다. 토큰을 비워 두면 지점 전환과 Cesium 렌더링을 진단용 격자로 확인할 수 있습니다.
+기본 주소를 열면 비행계획 편집기가 표시됩니다. 계획 작성 또는 파일 가져오기 후 **검증 후 재생**으로 조종석 화면을 엽니다. [개발 환경 편집기](http://localhost:5173/) · [프로덕션 미리보기 편집기](http://localhost:4173/)
 
 실제 지도 데이터를 보려면 [Cesium ion에서 애플리케이션용 토큰](https://ion.cesium.com/tokens)을 만들고 `.env.local`의 `VITE_CESIUM_ION_TOKEN`에 설정한 후 서버를 다시 시작합니다. 이미 `.env.local`이 있으면 해당 파일을 사용합니다.
 
@@ -24,7 +24,9 @@ npm.cmd run dev
 - URL을 제한한 토큰에는 실제 실행 주소를 등록합니다. 개발 주소는 `http://localhost:5173/`이고 프로덕션 미리보기 주소는 `http://localhost:4173/`입니다.
 - Vite가 토큰을 브라우저 번들에 포함하므로 다른 권한의 비밀 자격증명은 설정하지 않습니다. 토큰 변경 후 프로덕션 빌드도 다시 생성합니다. [Cesium ion 토큰 설정 가이드](https://cesium.com/learn/ion/cesium-ion-access-tokens/)
 
-## 렌더링 테스트
+## 지도 연결 진단
+
+편집기의 **지도 연결 진단** 링크로 진단 화면을 엽니다. 토큰을 비워 두면 지도 격자와 지점 전환을 확인할 수 있습니다. [개발 환경 진단](http://localhost:5173/?mode=map) · [프로덕션 미리보기 진단](http://localhost:4173/?mode=map)
 
 1. 태안비행장 또는 금산 부리초를 선택합니다.
 2. Cesium ion 연결이 설정되면 각 위치에서 지상 2.5 m 또는 저고도 152.4 m AGL을 선택합니다. 지형에서 조회한 타원체 기준 높이에 지표면 기준 높이를 더하고, 방위·피치·롤을 각각 0°로 맞춥니다. 같은 위치에서 높이를 바꾸면 카메라가 이동합니다.
@@ -70,7 +72,7 @@ S13에서 조종사 화면의 **설정 → 그래픽 품질**에 성능 우선·
 
 발표 환경의 지도 설정에는 Cesium ion 토큰을 사용합니다. VWorld 실지도 연결, 공급자 비교, 재생 엔진 연동은 이번 프로젝트 범위에서 제외했습니다. 향후 확장 검토를 위해 `feature/vworld-renderer` 브랜치와 기존 개발 기록을 보존합니다. [S01-3 기술 검증 기록](docs/s01-3-vworld-validation.md)
 
-발표할 때는 재생할 Chrome 창을 클릭해 전경에 둡니다. 다른 탭으로 이동하거나 창을 최소화해 재생이 멈추면 돌아와 **재개**를 누르세요. 단회 또는 소수 반복 재생을 검증했습니다. 여러 차례 시연한 뒤 새 탭에서 다시 시작할 때는 먼저 계획을 JSON으로 저장하세요. [편집기 미리보기](http://localhost:4173/?mode=editor) · [조종석 미리보기](http://localhost:4173/?mode=pilot)
+발표할 때는 재생할 Chrome 창을 클릭해 전경에 둡니다. 다른 탭으로 이동하거나 창을 최소화해 재생이 멈추면 돌아와 **재개**를 누르세요. 단회 또는 소수 반복 재생을 검증했습니다. 여러 차례 시연한 뒤 새 탭에서 다시 시작할 때는 먼저 계획을 JSON으로 저장하세요. [편집기 미리보기](http://localhost:4173/) · [조종석 미리보기](http://localhost:4173/?mode=pilot)
 
 ## 빌드 및 테스트
 
