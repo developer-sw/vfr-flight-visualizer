@@ -239,6 +239,11 @@ export async function verifyIntegration({ page, browser, host, plan, preparation
 
   // Inject a local test failure for only the imagery bootstrap request, then restore the real provider.
   const recoveryPage = await browser.newPage({ viewport: { width: 1920, height: 1080 } })
+  const recoveryErrors = { javascript:0, console:0, http:0, failedRequests:0 }
+  recoveryPage.on('pageerror', () => recoveryErrors.javascript++)
+  recoveryPage.on('console', msg => { if (msg.type()==='error') recoveryErrors.console++ })
+  recoveryPage.on('response', response => { if (response.status()>=400) recoveryErrors.http++ })
+  recoveryPage.on('requestfailed', () => recoveryErrors.failedRequests++)
   const aerialEndpoint = 'https://api.cesium.com/v1/assets/2/endpoint*'
   let failedRequests = 0
   await recoveryPage.route(aerialEndpoint, route => { failedRequests++; return route.fulfill({ status: 503, body: '{}' }) })
@@ -251,11 +256,21 @@ export async function verifyIntegration({ page, browser, host, plan, preparation
   await recoveryPage.getByLabel('이륙 연출').check()
   await buttonOn(recoveryPage, '패널 닫기').click()
   await recoveryPage.unroute(aerialEndpoint)
+  let delayedBootstrap
+  if (output.includes('/s14-p/')) {
+    await recoveryPage.route(aerialEndpoint, async route => {
+      const start = Date.now()
+      await recoveryPage.waitForTimeout(1500)
+      delayedBootstrap = { heldMs: Date.now()-start, playDisabled: await buttonOn(recoveryPage, '재생').isDisabled() }
+      await route.continue()
+    }, {times:1})
+  }
   await Promise.all([
     recoveryPage.waitForNavigation({ waitUntil: 'domcontentloaded' }),
     buttonOn(recoveryPage, '지도 다시 연결').click(),
   ])
   const recovery = await permitPlayback(recoveryPage)
+  if (output.includes('/s14-p/')) assert.equal(delayedBootstrap?.playDisabled, true)
   await fieldOn(recoveryPage, '시각적 단계').filter({ hasText: '출발 지상' }).waitFor()
   await buttonOn(recoveryPage, '재생').click({ trial: true })
   assert.equal(await recoveryPage.locator('.cesium-host canvas').count(), 1)
@@ -273,16 +288,27 @@ export async function verifyIntegration({ page, browser, host, plan, preparation
     try {
       await fieldOn(recoveryPage, '상태').filter({ hasText: '완료' }).waitFor({ timeout: 30000 })
       arrivalReconnect = { offline: await inspectMap(recoveryPage, '도착 지도 준비'), failedRequests: failed }
+      if (output.includes('/s14-p/')) assert.equal(await recoveryPage.getByRole('region', {name:'초기 지도 준비'}).count(), 0)
     } finally { await recoveryPage.context().setOffline(false) }
     const notice = recoveryPage.getByRole('region', { name: '도착 지도 준비' })
     await notice.locator('xpath=self::*[@data-map-state="ready"]').waitFor({ timeout: 30000 })
       .catch(error => { if (error.name !== 'TimeoutError') throw error })
     arrivalReconnect.afterOnline = await inspectMap(recoveryPage, '도착 지도 준비')
     assert.equal(await fieldOn(recoveryPage, '상태').innerText(), '완료')
+    if (output.includes('/s14-p/') && arrivalReconnect.afterOnline.state !== 'ready') {
+      await buttonOn(recoveryPage, '처음부터 지도 다시 연결').click()
+      await fieldOn(recoveryPage, '상태').filter({ hasText: '준비' }).waitFor()
+      arrivalReconnect.manual = await permitPlayback(recoveryPage)
+      assert.equal(await recoveryPage.getByRole('slider').inputValue(), '0')
+      assert.equal(await recoveryPage.locator('.cesium-host canvas').count(), 1)
+      await buttonOn(recoveryPage, '재생').click()
+      await fieldOn(recoveryPage, '상태').filter({ hasText: '재생 중' }).waitFor()
+    }
   }
   await recoveryPage.close()
+  assert.equal(recoveryErrors.javascript, 0)
   const result = { gpu: gpu.auxAttributes?.glRenderer, preparation, arrival, arrivalQueues, lateArrival,
-    samplePreparation, failure, recovery, failedRequests, fps, sizes, arrivalReconnect }
+    samplePreparation, failure, delayedBootstrap, recovery, failedRequests, recoveryErrors, fps, sizes, arrivalReconnect }
   console.log(JSON.stringify(result))
   return result
 }

@@ -1,4 +1,4 @@
-param([int]$BrowserId, [ValidateSet('focus','reset','in','out','fullscreen')] [string]$Action)
+param([int]$BrowserId, [ValidateSet('focus','pin','reset','in','out','fullscreen')] [string]$Action)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type @"
@@ -8,6 +8,7 @@ public static class ResponsiveTestWindow {
   [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
   [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr window, out uint process);
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr window);
+  [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int w, int h, uint flags);
   [DllImport("user32.dll")] public static extern bool AttachThreadInput(uint from, uint to, bool attach);
   [DllImport("kernel32.dll")] public static extern uint GetCurrentThreadId();
 }
@@ -27,6 +28,10 @@ for ($attempt = 0; $attempt -lt 5; $attempt++) {
   if ($foregroundProcess -eq $BrowserId) { break }
 }
 if ($foregroundProcess -ne $BrowserId) { throw "QA Chrome is not the foreground window" }
+if ($Action -eq 'pin') {
+  if (-not [ResponsiveTestWindow]::SetWindowPos($window, [IntPtr](-1), 0, 0, 0, 0, 3)) { throw "Could not pin QA Chrome" }
+  return
+}
 if ($Action -eq 'focus') { return }
 $keys = @{reset='^0'; in='^{ADD}'; out='^{SUBTRACT}'; fullscreen='{F11}'}
 [System.Windows.Forms.SendKeys]::SendWait($keys[$Action])

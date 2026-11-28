@@ -3,14 +3,16 @@ import type { LayerId, LayerStatus, SceneTileEvidence } from '../rendering/mapSt
 import { mapPreparation, observePreparation, type Preparation } from './mapPreparation'
 
 export function useMapPreparation(key: string, layers: Record<LayerId, LayerStatus>,
-  evidence: SceneTileEvidence | undefined, cameraApplied: boolean) {
+  evidence: SceneTileEvidence | undefined, cameraApplied: boolean, monitorFaults: boolean) {
   const [result, setResult] = useState<{ key: string; value: Preparation } | null>(null)
   const sample = useEffectEvent(() => ({ layers, evidence, cameraApplied }))
 
+  const hasFault = monitorFaults && Object.values(layers).some(status => status === 'tile-error' || status === 'error')
+  const observation = key && key + (hasFault ? '/fault' : '/view')
   useEffect(() => {
-    if (!key) return
-    return observePreparation(() => sample(), value => setResult({ key, value }))
-  }, [key])
+    if (!observation) return
+    return observePreparation(() => sample(), value => setResult({ key: observation, value }))
+  }, [observation])
   if (!key) return null
-  return result?.key === key ? result.value : mapPreparation(layers, undefined, false, 0, 0)
+  return result?.key === observation ? result.value : mapPreparation(layers, undefined, false, 0, 0)
 }

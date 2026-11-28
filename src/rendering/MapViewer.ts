@@ -3,6 +3,7 @@ import type { Cesium3DTileset, TerrainProvider } from 'cesium'
 import { createAerialImagery } from './ImageryProvider'
 import { applyGraphicsQuality, type GraphicsQuality } from './graphicsQuality'
 
+import { watchTileRecovery } from './tileRecovery'
 import type { MapEvents } from './mapStatus'
 
 export interface MapUpdates extends MapEvents {
@@ -57,6 +58,7 @@ export function createMapViewer(container: HTMLElement, token: string, updates: 
   let quality = updates.quality
   let aerial: ImageryLayer | undefined
   let imageryDetail: string | undefined
+  const recovery = watchTileRecovery(updates.layer)
   const intervals: number[] = []
   const screenPoint = updates.observeTiles ? new Cartesian2() : undefined
   // Providers may connect in parallel. Wait for the first plan pose before traversing a global view.
@@ -88,6 +90,20 @@ export function createMapViewer(container: HTMLElement, token: string, updates: 
       if (elapsed < 1000) return
       intervals.sort((a, b) => a - b)
       const percentile = (p: number) => intervals[Math.ceil(intervals.length * p) - 1].toFixed(1)
+      const evidence = updates.observeTiles ? {
+        observedAt: now,
+        aerialObserved,
+        aerialInView: imageryInView(),
+        terrainAtCamera: terrainConnected && Number.isFinite(globe.getHeight(viewer.camera.positionCartographic)),
+        globeSettled: showMap && globe.tilesLoaded && !globeTiles,
+        buildingsSettled: showMap && !!buildings?.tilesLoaded && buildingTiles === 0,
+        buildingsVisible: visibleBuildingFrame,
+      } : undefined
+      if (evidence) {
+        recovery.confirmView('imagery', evidence.aerialInView && evidence.globeSettled)
+        recovery.confirmView('terrain', evidence.terrainAtCamera && evidence.globeSettled)
+        recovery.confirmView('buildings', evidence.buildingsVisible && evidence.buildingsSettled)
+      }
       updates.metrics({
         fps: elapsed < 3000 ? Math.round(frames * 1000 / elapsed) : null,
         globeTiles,
@@ -99,15 +115,7 @@ export function createMapViewer(container: HTMLElement, token: string, updates: 
           scene.drawingBufferWidth + '×' + scene.drawingBufferHeight,
         buildingMiB: buildings && Math.round(buildings.totalMemoryUsageInBytes / 1048576),
         imageryDetail,
-        tileEvidence: updates.observeTiles ? {
-          observedAt: now,
-          aerialObserved,
-          aerialInView: imageryInView(),
-          terrainAtCamera: terrainConnected && Number.isFinite(globe.getHeight(viewer.camera.positionCartographic)),
-          globeSettled: showMap && globe.tilesLoaded && !globeTiles,
-          buildingsSettled: showMap && !!buildings?.tilesLoaded && buildingTiles === 0,
-          buildingsVisible: visibleBuildingFrame,
-        } : undefined,
+        tileEvidence: evidence,
       })
       fpsStart = now
       intervals.length = 0
@@ -126,7 +134,7 @@ export function createMapViewer(container: HTMLElement, token: string, updates: 
       if (updates.observeTiles) {
         const requestImage = provider.requestImage.bind(provider)
         provider.requestImage = (...args) => {
-          const request = requestImage(...args)
+          const request = recovery.observeRequest('imagery', requestImage(...args))
           if (aerialObserved) return request
           return request?.then(image => {
             if (image) aerialObserved = true
@@ -134,7 +142,7 @@ export function createMapViewer(container: HTMLElement, token: string, updates: 
           })
         }
       }
-      removeListeners.push(provider.errorEvent.addEventListener(() => updates.layer('imagery', 'tile-error')))
+      removeListeners.push(provider.errorEvent.addEventListener(() => recovery.failed('imagery')))
       imageryDetail = provider.tileWidth + '×' + provider.tileHeight + ' · L' + (provider.maximumLevel ?? '?')
       aerial = new ImageryLayer(provider)
       viewer.imageryLayers.add(aerial)
@@ -145,7 +153,11 @@ export function createMapViewer(container: HTMLElement, token: string, updates: 
 
     void createWorldTerrainAsync().then((provider) => {
       if (disposed) return
-      removeListeners.push(provider.errorEvent.addEventListener(() => updates.layer('terrain', 'tile-error')))
+      if (updates.observeTiles) {
+        const requestTerrain = provider.requestTileGeometry.bind(provider)
+        provider.requestTileGeometry = (...args) => recovery.observeRequest('terrain', requestTerrain(...args))
+      }
+      removeListeners.push(provider.errorEvent.addEventListener(() => recovery.failed('terrain')))
       viewer.terrainProvider = provider
       terrainConnected = true
       updates.layer('terrain', 'ready')
@@ -163,7 +175,7 @@ export function createMapViewer(container: HTMLElement, token: string, updates: 
         tileset.loadProgress.addEventListener((pending: number, processing: number) => {
           buildingTiles = pending + processing
         }),
-        tileset.tileFailed.addEventListener(() => updates.layer('buildings', 'tile-error')),
+        tileset.tileFailed.addEventListener(() => recovery.failed('buildings')),
       )
       if (updates.buildingVisible) {
         const remove = tileset.tileVisible.addEventListener(() => {
@@ -173,6 +185,7 @@ export function createMapViewer(container: HTMLElement, token: string, updates: 
         removeListeners.push(remove)
       }
       if (updates.observeTiles) {
+        removeListeners.push(tileset.tileLoad.addEventListener(recovery.buildingLoaded))
         buildings = tileset
         tileset.show = showMap
         if (quality) applyGraphicsQuality(viewer, tileset, quality)

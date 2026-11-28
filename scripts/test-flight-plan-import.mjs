@@ -9,7 +9,8 @@ import { permitPlayback, verifyIntegration } from './test-pilot-integration.mjs'
 
 const host = new URL(process.argv[2] ?? 'http://localhost:4173')
 const s14 = process.argv.includes('--s14')
-const outputRoot = process.argv.includes('--responsive') ? 'test-results/s14-r' : 'test-results'
+const outputRoot = process.argv.includes('--stability') ? 'test-results/s14-p/' + new Date().toISOString().replace(/[:.]/g, '-') :
+  process.argv.includes('--responsive') ? 'test-results/s14-r' : 'test-results'
 const output = s14 ? outputRoot + '/s14-integration' : process.argv.includes('--s13') ? outputRoot + '/s13-integration' : outputRoot
 const browser = await chromium.launch({ channel: 'chrome', headless: false })
 try {

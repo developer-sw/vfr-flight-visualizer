@@ -1,6 +1,7 @@
 /* global document, window, screen, getComputedStyle, sessionStorage, requestAnimationFrame, XMLSerializer, Image */
 import assert from 'node:assert/strict'
 import { Buffer } from 'node:buffer'
+import { existsSync } from 'node:fs'
 import { chromium } from 'playwright-core'
 import { enterFullscreen, measureFrames, permitPlayback } from './test-pilot-integration.mjs'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
@@ -15,7 +16,8 @@ assert.equal(host.hostname, 'localhost')
 assert.ok(['before', 'after'].includes(stage), 'Use before or after')
 assert.ok(['matrix', 'native', 'dpi', 'performance'].includes(suite), 'Unknown responsive test suite')
 const check = stage === 'after'
-const out = 'test-results/s14-r/' + host.port + '-' + stage + '-' + suite
+const original = 'test-results/s14-r/' + host.port + '-' + stage + '-' + suite
+const out = existsSync(original + '/measurements.json') ? original + '/runs/' + new Date().toISOString().replace(/[:.]/g, '-') : original
 await mkdir(out, { recursive: true })
 const sizes = [[800,500],[960,600],[1024,600],[1280,640],[1280,720],[1280,800],[1440,800],[1440,900],[1536,864],[1600,1000],[1920,1080],[1920,1200],[2560,1440],[2880,1800]]
 const plan = JSON.parse(await readFile('public/samples/synthetic-inland.json', 'utf8'))
@@ -204,8 +206,17 @@ try {
     }
   } else if(suite==='native') {
     const key=async action=>{
-      await page.bringToFront()
-      activate(action)
+      for (let attempt = 0; ; attempt++) {
+        await page.bringToFront()
+        try {
+          activate(action)
+          break
+        } catch (error) {
+          // The helper explicitly refuses to send a key when another app holds focus.
+          if (attempt >= 2 || !error.stderr?.includes('QA Chrome is not the foreground window')) throw error
+          await page.waitForTimeout(600)
+        }
+      }
       await page.waitForTimeout(250)
     }
     await open(page,'editor')

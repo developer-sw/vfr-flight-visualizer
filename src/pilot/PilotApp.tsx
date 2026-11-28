@@ -183,10 +183,11 @@ export function PilotApp() {
   const remaining = Math.max(0, total - elapsed)
   const speed = snap?.leg?.plannedGroundSpeed
   const viewKey = loaded === plan && !!guide ? `${plan}/${mapAttempt}/${viewRevision}` : ''
-  const initialMap = useMapPreparation(viewKey, layers, metrics.tileEvidence, !!reading?.applied && !explore)
+  const atDeparture = state === 'ready' && elapsed === 0
+  const initialMap = useMapPreparation(viewKey, layers, metrics.tileEvidence, !!reading?.applied && !explore, atDeparture)
   const atArrival = state === 'completed' && !snap?.selectedLegId && !explore
   const arrivalMap = useMapPreparation(atArrival && viewKey ? viewKey + '/arrival/' + arrivalRevision : '',
-    layers, metrics.tileEvidence, !!reading?.applied)
+    layers, metrics.tileEvidence, !!reading?.applied, atArrival)
   const mapReady = initialMap?.state === 'ready' || (!!viewKey && acceptedMap === viewKey)
   const ticks = useMemo(() => timelineLayout(guide, total), [guide, total])
   const ready = mapReady && !!token && !fatal && !planError && loaded === plan && !explore && !!reading?.applied &&
@@ -337,11 +338,12 @@ export function PilotApp() {
           {data('도달·통과 / 전체', progress ? progress.passedCount + ' / ' + (progress.last - progress.first + 1) : '—')}
         </dl>
       </section>}
-      {initialMap && (!mapReady || (showHud && !presenting && state === 'ready' && !arrivalMap)) &&
+      {initialMap && !arrivalMap && (!mapReady || (showHud && !presenting && state === 'ready')) &&
         <MapPreparationNotice preparation={initialMap} arrival={false}
           retry={token && !mapReady && initialMap.state !== 'loading' ? retryMap : undefined}
           proceed={initialMap.state === 'partial' && !mapReady ? () => setAcceptedMap(viewKey) : undefined} />}
-      {arrivalMap && showHud && <MapPreparationNotice preparation={arrivalMap} arrival />}
+      {arrivalMap && showHud && <MapPreparationNotice preparation={arrivalMap} arrival
+        retry={arrivalMap.state === 'partial' || arrivalMap.state === 'failed' ? retryMap : undefined} />}
       {(message || (requested === customPlanId && !applied.plan)) &&
         <p className="pilot-error" role="alert">{message || applied.error || '적용된 사용자 계획이 없어 가상 샘플을 표시합니다.'}</p>}
 
