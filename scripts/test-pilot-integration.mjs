@@ -33,16 +33,23 @@ export function measureFrames(page, milliseconds) {
     let frames = 0
     let maxMs = 0
     let over100 = 0
+    const intervals = []
     function sample(now) {
       if (now > previous) {
         const frame = now - previous
         frames++
+        intervals.push(frame)
         maxMs = Math.max(maxMs, frame)
         over100 += Number(frame >= 100)
       }
       previous = now
       if (now - start < duration) requestAnimationFrame(sample)
-      else resolve({ fps: +(frames * 1000 / (now - start)).toFixed(1), maxMs: +maxMs.toFixed(1), over100 })
+      else {
+        intervals.sort((a, b) => a - b)
+        const percentile = p => +intervals[Math.ceil(p * intervals.length) - 1].toFixed(1)
+        resolve({ fps: +(frames * 1000 / (now - start)).toFixed(1), maxMs: +maxMs.toFixed(1),
+          p95: percentile(0.95), p99: percentile(0.99), over100 })
+      }
     }
     requestAnimationFrame(sample)
   }), milliseconds)
@@ -63,11 +70,11 @@ export async function enterFullscreen(page) {
   assert.ok(await page.evaluate(() => !!document.fullscreenElement))
 }
 
-export async function verifyIntegration({ page, browser, host, plan, preparation }) {
+export async function verifyIntegration({ page, browser, host, plan, preparation, output = 'test-results' }) {
   const cdp = await browser.newBrowserCDPSession()
   const { gpu } = await cdp.send('SystemInfo.getInfo')
   const url = mode => new URL('/?mode=' + mode, host).href
-  const screenshot = name => page.screenshot({ path: 'test-results/s10-' + host.port + '-' + name + '.png' })
+  const screenshot = name => page.screenshot({ path: output + '/s10-' + host.port + '-' + name + '.png' })
   const button = name => buttonOn(page, name)
   const field = name => fieldOn(page, name)
   const state = name => field('상태').filter({ hasText: name }).waitFor()
@@ -230,6 +237,8 @@ export async function verifyIntegration({ page, browser, host, plan, preparation
   await buttonOn(recoveryPage, '재생').click({ trial: true })
   assert.equal(await recoveryPage.locator('.cesium-host canvas').count(), 1)
   await recoveryPage.close()
-  console.log(JSON.stringify({ gpu: gpu.auxAttributes?.glRenderer, preparation, arrival, arrivalQueues, lateArrival,
-    samplePreparation, failure, recovery, failedRequests, fps, sizes }))
+  const result = { gpu: gpu.auxAttributes?.glRenderer, preparation, arrival, arrivalQueues, lateArrival,
+    samplePreparation, failure, recovery, failedRequests, fps, sizes }
+  console.log(JSON.stringify(result))
+  return result
 }

@@ -2,18 +2,21 @@ import { Cartesian3, Cartographic, Math as CesiumMath } from 'cesium'
 import type { TerrainProvider } from 'cesium'
 import { createMapViewer } from '../rendering/MapViewer'
 import type { MapEvents } from '../rendering/mapStatus'
+import type { GraphicsQuality } from '../rendering/graphicsQuality'
 import { getGroundHeight } from '../rendering/TerrainService'
 import type { Position } from '../playback/route'
 import type { PilotRenderer } from './camera'
 import { CesiumCheckpointLayer } from './cesiumCheckpoints'
 
-export function createPilotRenderer(container: HTMLElement, token: string, updates: MapEvents): PilotRenderer {
+export function createPilotRenderer(container: HTMLElement, token: string, updates: MapEvents, quality: GraphicsQuality):
+  PilotRenderer & { setQuality: (quality: GraphicsQuality) => void } {
   let terrain: TerrainProvider | undefined
   let finishTerrain!: (provider?: TerrainProvider) => void
   const terrainReady = new Promise<TerrainProvider | undefined>((resolve) => { finishTerrain = resolve })
   if (!token) finishTerrain()
   const map = createMapViewer(container, token, {
     ...updates,
+    quality,
     layer(id, status) {
       if (id === 'terrain' && status === 'error') finishTerrain()
       updates.layer(id, status)
@@ -35,12 +38,14 @@ export function createPilotRenderer(container: HTMLElement, token: string, updat
   let sampled: (Position & { height: number }) | undefined
   let failed: Position | undefined
   return {
+    setQuality: map.setQuality,
     onFrame(callback) { return scene.preUpdate.addEventListener(() => callback(performance.now())) },
     apply(pose) {
       camera.setView({
         destination: Cartesian3.fromDegrees(pose.longitude, pose.latitude, pose.ellipsoidMeters, undefined, destination),
         orientation: { heading: CesiumMath.toRadians(pose.heading), pitch: CesiumMath.toRadians(pose.pitch), roll: 0 },
       })
+      map.revealAtCamera()
     },
     readCamera() {
       const p = camera.positionCartographic
@@ -74,6 +79,7 @@ export function createPilotRenderer(container: HTMLElement, token: string, updat
     setCheckpointRoute: (guide) => checkpoints.replace(guide),
     updateCheckpointMarkers: (markers) => checkpoints.update(markers),
     setExplore(enabled) {
+      if (enabled) map.revealAtCamera()
       camera.cancelFlight()
       controller.enableInputs = enabled
       controller.enableCollisionDetection = enabled

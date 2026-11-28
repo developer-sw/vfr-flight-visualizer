@@ -4,6 +4,7 @@ export type LayerStatus = 'loading' | 'ready' | 'missing-token' | 'error' | 'til
 export interface SceneTileEvidence {
   observedAt: number
   aerialObserved: boolean
+  aerialInView: boolean
   terrainAtCamera: boolean
   globeSettled: boolean
   buildingsSettled: boolean
@@ -16,6 +17,10 @@ export interface SceneMetrics {
   buildingTiles: number | null
   worstFrameMs?: number
   over100ms?: number
+  framePercentiles?: string
+  canvasSize?: string
+  buildingMiB?: number
+  imageryDetail?: string
   tileEvidence?: SceneTileEvidence
 }
 

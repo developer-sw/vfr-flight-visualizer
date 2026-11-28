@@ -1,21 +1,22 @@
 import assert from 'node:assert/strict'
 import { Buffer } from 'node:buffer'
 import console from 'node:console'
-import { mkdir, readFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import process from 'node:process'
 import { URL } from 'node:url'
 import { chromium } from 'playwright-core'
 import { permitPlayback, verifyIntegration } from './test-pilot-integration.mjs'
 
 const host = new URL(process.argv[2] ?? 'http://localhost:4173')
+const output = process.argv.includes('--s13') ? 'test-results/s13-integration' : 'test-results'
 const browser = await chromium.launch({ channel: 'chrome', headless: false })
 try {
   const viewport = { width: 1920, height: 1080 }
   const page = await browser.newPage({ viewport, screen: viewport, deviceScaleFactor: 1, acceptDownloads: true })
   const errors = []
   page.on('pageerror', e => errors.push(e.message))
-  await mkdir('test-results', { recursive: true })
-  const screenshot = label => page.screenshot({ path: 'test-results/s09-' + host.port + '-' + label + '.png' })
+  await mkdir(output, { recursive: true })
+  const screenshot = label => page.screenshot({ path: output + '/s09-' + host.port + '-' + label + '.png' })
   const button = name => page.getByRole('button', { name, exact: true })
   const input = name => page.getByLabel(name, { exact: true })
   const selection = (label, name, data) => input(label).setInputFiles({
@@ -126,10 +127,12 @@ try {
   await button('일반 재생').click()
   await button('진단').click()
   await field('방위 / 피치', '270.0°').waitFor()
-  if (process.argv.includes('--integration')) {
-    await verifyIntegration({ page, browser, host, plan, preparation })
-  }
+  const integration = process.argv.includes('--integration') &&
+    await verifyIntegration({ page, browser, host, plan, preparation, output })
   assert.deepEqual(errors, [])
+  if (integration && process.argv.includes('--s13')) {
+    await writeFile(output + '/integration.json', JSON.stringify(integration, null, 2))
+  }
   console.log(JSON.stringify({ chrome: browser.version(), editorLoad, viewport, points: plan.waypoints.length, legs: plan.legs.length,
     originalRows: plan.importRecords.length, cancelledWithoutChange: true, roundTrip: true, completed: true, preparation, pageErrors: errors.length }))
 } finally {

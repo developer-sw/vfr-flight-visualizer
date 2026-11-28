@@ -3,7 +3,7 @@ import type { LayerId, LayerStatus, SceneTileEvidence } from '../rendering/mapSt
 export const mapWaitMs = 15_000
 type Layers = Record<LayerId, LayerStatus>
 export type MapPreparationState = 'loading' | 'ready' | 'partial' | 'failed'
-export type LayerReading = '연결 대기' | '타일 대기' | '영상 응답 확인' | '카메라 위치 지형 확인' |
+export type LayerReading = '연결 대기' | '타일 대기' | '영상 응답 확인' | '현재 시야 영상 확인' | '카메라 위치 지형 확인' |
   '표시 관측' | '화면 내 표시 미관측' | '연결 실패' | '타일 오류' | '토큰 필요'
 
 export interface Preparation {
@@ -24,7 +24,8 @@ export function mapPreparation(layers: Layers, evidence: SceneTileEvidence | und
     return ready
   }
   const readings = {
-    imagery: describe('imagery', evidence?.aerialObserved ? '영상 응답 확인' : '타일 대기'),
+    imagery: describe('imagery', evidence?.aerialInView ? '현재 시야 영상 확인' :
+      evidence?.aerialObserved ? '영상 응답 확인' : '타일 대기'),
     terrain: describe('terrain', cameraApplied && evidence?.terrainAtCamera ? '카메라 위치 지형 확인' : '타일 대기'),
     buildings: describe('buildings', cameraApplied && evidence?.buildingsVisible ? '표시 관측' :
       cameraApplied && evidence?.buildingsSettled ? '화면 내 표시 미관측' : '타일 대기'),
@@ -34,7 +35,7 @@ export function mapPreparation(layers: Layers, evidence: SceneTileEvidence | und
   const canContinue = !failed && core.every(status => status !== 'loading') &&
     cameraApplied && !!evidence?.terrainAtCamera && evidence.aerialObserved
   const complete = canContinue && settledSamples >= 2 && layers.imagery === 'ready' && layers.terrain === 'ready' &&
-    layers.buildings === 'ready' && !!evidence?.buildingsSettled
+    layers.buildings === 'ready' && evidence.aerialInView && evidence.globeSettled && evidence.buildingsSettled
   const state = failed ? 'failed' : complete ? 'ready' : milliseconds >= mapWaitMs ? canContinue ? 'partial' : 'failed' : 'loading'
   return { state, readings, canContinue, milliseconds }
 }
@@ -56,7 +57,7 @@ export function observePreparation(sample: () => SceneObservation, publish: (val
     if (!fresh) settled = 0
     else if (fresh.observedAt > lastEvidence) {
       lastEvidence = fresh.observedAt
-      settled = fresh.globeSettled && fresh.terrainAtCamera && fresh.aerialObserved ? settled + 1 : 0
+      settled = fresh.globeSettled && fresh.buildingsSettled && fresh.terrainAtCamera && fresh.aerialInView ? settled + 1 : 0
     }
     const next = mapPreparation(layers, fresh, cameraApplied, settled, Math.round(performance.now() - start))
     if (next.state === 'loading' && next.milliseconds < 1000) return

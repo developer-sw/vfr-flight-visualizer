@@ -1,4 +1,4 @@
-/* global document, performance, sessionStorage, window */
+/* global document, performance, PerformanceObserver, sessionStorage, window */
 import assert from 'node:assert/strict'
 import { readFile, mkdir, writeFile } from 'node:fs/promises'
 import console from 'node:console'
@@ -7,6 +7,9 @@ import { chromium } from 'playwright-core'
 import { enterFullscreen, measureFrames, permitPlayback } from './test-pilot-integration.mjs'
 
 const host = process.argv[2] ?? 'http://localhost:4173'
+const repeat = process.argv[3] === 's13-repeat'
+const s13 = repeat || process.argv[3] === 's13'
+const prefix = 'test-results/' + (repeat ? 's13-repeat' : s13 ? 's13' : 's11')
 const plan = JSON.parse(await readFile('public/samples/synthetic-inland.json', 'utf8'))
 const template = plan.legs[0]
 plan.name = 'S11 가상 호숫가 순환 계획'
@@ -17,7 +20,8 @@ plan.waypoints = Array.from({ length: 31 }, (_, i) => ({
 }))
 plan.legs = plan.waypoints.slice(1).map((p, i) => ({ ...template, id: 'leg' + i, fromWaypointId: 'p' + i,
   toWaypointId: p.id, plannedDuration: { value: 120, unit: 's' } }))
-const result = { minutes: [], runs: [], errors: {}, contextsLost: 0 }
+const result = { minutes: [], runs: [], errors: {}, contextsLost: null }
+const save = () => writeFile(prefix + '-endurance.json', JSON.stringify(result, null, 2))
 const browser = await chromium.launch({ channel: 'chrome', headless: false })
 try {
   await mkdir('test-results', { recursive: true })
@@ -54,23 +58,53 @@ try {
   await button('재생').click()
   await state('재생 중')
   await button('발표 모드').click()
-  await page.screenshot({ path: 'test-results/s11-qhd.png' })
+  await page.screenshot({ path: prefix + '-qhd.png' })
   await button('전체화면').click()
   await page.setViewportSize({ width: 1920, height: 1080 })
   await button('일반 재생').click()
   await button('진단').click()
   result.startHeapMiB = await collectHeap()
+  if (repeat) {
+    // Revisit the same section separately from the ten-minute uninterrupted measurement.
+    await page.locator('.pilot-ticks button[data-seconds="120"]').click()
+    await page.evaluate(() => {
+      window.longFrames = { count: 0, longest: 0 }
+      new PerformanceObserver(list => {
+        for (const task of list.getEntries()) {
+          window.longFrames.count++
+          window.longFrames.longest = Math.max(window.longFrames.longest, task.duration)
+        }
+      }).observe({ type: 'longtask' })
+    })
+  }
   const start = Number(await slider.inputValue())
-  for (let minute = 1; minute <= 10; minute++) {
+  const minutes = repeat ? 3 : 10
+  for (let minute = 1; minute <= minutes; minute++) {
     const frames = await measureFrames(page, 60000)
     const seconds = Number(await slider.inputValue())
     const row = { minute, seconds, ...frames, heapMiB: await heap(), queue: await field('지형·영상 / 건물 대기').innerText() }
+    if (s13) {
+      row.buildingMemory = await field('건물 타일 메모리').innerText()
+      result.contextsLost = await page.evaluate(() => window.lostContexts)
+    }
+    if (repeat) row.browser = await page.evaluate(() => ({
+      focused: document.hasFocus(), visibility: document.visibilityState, longTasks: { ...window.longFrames },
+      lost: window.lostContexts,
+    }))
     result.minutes.push(row)
+    if (s13) await save()
     console.log(JSON.stringify(row))
     await state('재생 중')
   }
   // Verify uninterrupted simulated time as well as ten minutes of wall-clock measurements.
-  await page.waitForFunction(s => Number(document.querySelector('#pilot-time').value) >= s + 600, start, { timeout: 30000 })
+  if (!repeat) {
+    result.tenMinutesOnTimeline = true
+    await page.waitForFunction(s => Number(document.querySelector('#pilot-time').value) >= s + 600, start, { timeout: 30000 })
+      .catch(error => {
+        if (!s13 || error.name !== 'TimeoutError') throw error
+        result.tenMinutesOnTimeline = false
+      })
+  }
   await button('일시정지').click()
   await button('패널 닫기').click()
   await button('설정').click()
@@ -80,11 +114,21 @@ try {
   await button('패널 닫기').click()
   await permitPlayback(page)
   await rate.selectOption('60')
+  if (s13) await button('진단').click()
   for (let run = 1; run <= 3; run++) {
     await button('재생').click()
     await state('재생 중')
     const started = Date.now()
     const measurement = measureFrames(page, 55000)
+    const tileSamples = s13 ? page.evaluate(() => new Promise(resolve => {
+      const readings = []
+      const timer = window.setInterval(() => {
+        const queue = Array.from(document.querySelectorAll('.camera-reading dt'))
+          .find(dt => dt.textContent === '지형·영상 / 건물 대기')?.nextElementSibling?.textContent
+        readings.push(queue ?? null)
+        if (readings.length >= 55) { window.clearInterval(timer); resolve(readings) }
+      }, 1000)
+    })) : undefined
     if (run === 1) {
       await rate.selectOption('30')
       await page.waitForTimeout(2000)
@@ -98,7 +142,23 @@ try {
     assert.equal(Number(await slider.inputValue()), 3600)
     assert.equal(await field('도달·통과 / 전체').innerText(), '31 / 31')
     const row = { run, wallSeconds: (Date.now() - started) / 1000, frames, postGcMiB: await collectHeap() }
+    if (s13) {
+      const notice = page.getByRole('region', { name: '도착 지도 준비' })
+      await notice.locator('xpath=self::*[@data-map-state!="loading"]').waitFor({ timeout: 30000 })
+      if (await notice.getAttribute('data-map-state') !== 'ready') {
+        // Keep a late or partial arrival in the evidence for this run, including its outstanding queues.
+        await notice.locator('xpath=self::*[@data-map-state="ready"]').waitFor({ timeout: 30000 })
+          .catch(error => { if (error.name !== 'TimeoutError') throw error })
+      }
+      row.arrivalState = await notice.getAttribute('data-map-state')
+      row.arrivalReadings = await notice.innerText()
+      row.arrivalMs = Number(await notice.getAttribute('data-map-ms'))
+      row.arrivalQueue = await field('지형·영상 / 건물 대기').innerText()
+      row.buildingMemory = await field('건물 타일 메모리').innerText()
+      row.queues = await tileSamples
+    }
     result.runs.push(row)
+    if (s13) await save()
     console.log(JSON.stringify(row))
   }
   await button('설정').click()
@@ -112,8 +172,9 @@ try {
   assert.equal(result.contextsLost, 0)
   assert.equal(await page.evaluate(() => window.initialCanvas === document.querySelector('.cesium-host canvas')), true)
   assert.equal(await page.locator('.cesium-host canvas').count(), 1)
+  assert.notEqual(result.tenMinutesOnTimeline, false, 'The 1× timeline lost more than thirty seconds during the ten-minute run')
   result.completed = true
 } finally {
-  await writeFile('test-results/s11-endurance.json', JSON.stringify(result, null, 2))
+  await save()
   await browser.close()
 }

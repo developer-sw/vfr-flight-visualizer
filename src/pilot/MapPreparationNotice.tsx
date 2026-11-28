@@ -14,6 +14,7 @@ export function MapPreparationNotice({ preparation, arrival, retry, proceed }: {
       <div><dt>지형</dt><dd>{preparation.readings.terrain}</dd></div>
       <div><dt>건물</dt><dd>{preparation.readings.buildings}</dd></div>
     </dl>
+    {preparation.state === 'partial' && <p>타일을 계속 확인하고 있습니다. 화면의 지형과 영상을 확인한 뒤 재생할 수 있습니다.</p>}
     {(retry || proceed) && <div className="pilot-buttons">
       {retry && <button onClick={retry}>지도 다시 연결</button>}
       {proceed && <button onClick={proceed}>지도 확인 후 계속</button>}

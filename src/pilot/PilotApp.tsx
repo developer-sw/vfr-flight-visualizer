@@ -1,7 +1,8 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { FlightPlaybackEngine, playbackRates } from '../playback/FlightPlaybackEngine'
-import { PilotCamera, type PilotReading, type PilotRenderer } from './camera'
+import { PilotCamera, type PilotReading } from './camera'
+import { parseQuality, profiles, qualityKey, readQuality, type GraphicsQuality } from '../rendering/graphicsQuality'
 import { createPilotRenderer } from './cesiumCamera'
 import { readEgm96 } from './height'
 import { defaultPresentation, type PresentationPhase, type PresentationSettings } from './presentation'
@@ -42,7 +43,9 @@ export function PilotApp() {
   const [engine] = useState(() => new FlightPlaybackEngine())
   const host = useRef<HTMLDivElement>(null)
   const session = useRef<PilotCamera | null>(null)
-  const [activeRenderer, setActiveRenderer] = useState<PilotRenderer | null>(null)
+  const [activeRenderer, setActiveRenderer] = useState<ReturnType<typeof createPilotRenderer> | null>(null)
+  const [quality, setQuality] = useState(readQuality)
+  const currentQuality = useEffectEvent(() => quality)
   const drag = useRef<{ id: number; x: number; y: number } | null>(null)
   const [applied] = useState(appliedPlan)
   const [retryContext] = useState(() => history.state?.pilotMapRetry as MapRetry | undefined)
@@ -85,7 +88,7 @@ export function PilotApp() {
 
   useEffect(() => {
     const abort = new AbortController()
-    let renderer: PilotRenderer | undefined
+    let renderer: ReturnType<typeof createPilotRenderer> | undefined
     let pilot: PilotCamera | undefined
     queueMicrotask(() => {
       if (abort.signal.aborted || !host.current) return
@@ -95,7 +98,7 @@ export function PilotApp() {
           layer: (id, status) => setLayers((prev) => prev[id] === status ? prev : { ...prev, [id]: status }),
           metrics: setMetrics, buildingVisible: () => setBuildingsSeen(true),
           renderError: () => setFatal('지도 렌더링이 중단되었습니다. 새로고침해 다시 시도하세요.'),
-        })
+        }, currentQuality())
         setActiveRenderer(renderer)
         pilot = new PilotCamera(engine, renderer, value => {
           if (value.state === 'completed' && lastPlaybackState.current !== 'completed') {
@@ -329,6 +332,16 @@ export function PilotApp() {
       <div className="pilot-panel-heading"><h2>{panel === 'settings' ? '재생 설정' : '개발자 진단'}</h2>
         <button aria-label="패널 닫기" onClick={() => setPanel(null)}>×</button></div>
       {panel === 'settings' ? <>
+      <label>그래픽 품질 <select value={quality} onChange={e => {
+        const next = parseQuality(e.target.value)
+        activeRenderer?.setQuality(next)
+        setQuality(next)
+        try { localStorage.setItem(qualityKey, next) } catch { /* Available for this session. */ }
+        if (state === 'ready' && elapsed === 0) setViewRevision(value => value + 1)
+        if (atArrival) setArrivalRevision(value => value + 1)
+      }}>
+        {(Object.keys(profiles) as GraphicsQuality[]).map(id => <option key={id} value={id}>{profiles[id].label}</option>)}
+      </select></label>
       <label>가상 계획 <select value={plan} onChange={(e) => {
         session.current?.pause()
         if (explore) {
@@ -396,9 +409,15 @@ export function PilotApp() {
         {(Object.keys(layers) as LayerId[]).map((id) => data(layerLabels[id], labels[layers[id]]))}
         {data('건물 타일 관측', buildingsSeen ? '렌더링 확인' : '대기')}
         {data('FPS', String(metrics.fps ?? '—'))}
+        {data('프레임 P95 / P99', metrics.framePercentiles ?? '—')}
+        {data('화면 → 렌더링 해상도', metrics.canvasSize ?? '—')}
+        {data('영상 타일 · 공급자 최대 단계', metrics.imageryDetail ?? '—')}
+        {data('건물 타일 메모리', metrics.buildingMiB === undefined ? '—' : metrics.buildingMiB + ' MiB')}
         {data('최장 프레임 / 100 ms 이상', (metrics.worstFrameMs ?? '—') + ' ms / ' + (metrics.over100ms ?? '—'))}
         {data('지형·영상 / 건물 대기', (metrics.globeTiles ?? '—') + ' / ' + (metrics.buildingTiles ?? '—'))}
       </dl>
+      {token && (fatal || Object.values(layers).some(s => s === 'error' || s === 'tile-error')) &&
+        (mapReady || !initialMap) && <button onClick={retryMap}>지도 다시 연결</button>}
       </>}
     </aside>}
     <footer className="pilot-console" aria-label="재생 제어">

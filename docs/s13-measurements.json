@@ -1,0 +1,1752 @@
+{
+  "s13-before-interrupted.json": {
+    "variant": "before",
+    "suite": "all",
+    "chrome": "158.0.8127.37",
+    "loading": [
+      {
+        "cache": "fresh-context",
+        "ms": 12264,
+        "navigationMs": 13136,
+        "readings": "초기 지도 · 지도 로딩 안정화\n\n영상\n영상 응답 확인\n지형\n카메라 위치 지형 확인\n건물\n표시 관측"
+      },
+      {
+        "cache": "revisit",
+        "ms": 7013,
+        "navigationMs": 7421,
+        "readings": "초기 지도 · 지도 로딩 안정화\n\n영상\n영상 응답 확인\n지형\n카메라 위치 지형 확인\n건물\n표시 관측"
+      }
+    ],
+    "playback": [
+      {
+        "speed": 1,
+        "shown": true,
+        "run": 0,
+        "fps": 53,
+        "maxMs": 33.7,
+        "p95": 33.4,
+        "p99": 33.4,
+        "over100": 0
+      },
+      {
+        "speed": 1,
+        "shown": false,
+        "run": 0,
+        "fps": 57.5,
+        "maxMs": 33.4,
+        "p95": 16.9,
+        "p99": 33.4,
+        "over100": 0
+      },
+      {
+        "speed": 1,
+        "shown": true,
+        "run": 1,
+        "fps": 58.9,
+        "maxMs": 33.4,
+        "p95": 16.8,
+        "p99": 33.4,
+        "over100": 0
+      },
+      {
+        "speed": 1,
+        "shown": false,
+        "run": 1,
+        "fps": 59.5,
+        "maxMs": 33.5,
+        "p95": 16.8,
+        "p99": 33.4,
+        "over100": 0
+      },
+      {
+        "speed": 1,
+        "shown": true,
+        "run": 2,
+        "fps": 57.2,
+        "maxMs": 33.5,
+        "p95": 33.2,
+        "p99": 33.4,
+        "over100": 0
+      },
+      {
+        "speed": 1,
+        "shown": false,
+        "run": 2,
+        "fps": 58.8,
+        "maxMs": 33.4,
+        "p95": 16.8,
+        "p99": 33.3,
+        "over100": 0
+      }
+    ],
+    "views": [],
+    "errors": {},
+    "renderer": "ANGLE (Intel, Intel(R) Arc(TM) 140T GPU (16GB) (0x00007D51) Direct3D11 vs_5_0 ps_5_0, D3D11-32.0.101.8860)"
+  },
+  "s13-before-all.json": {
+    "variant": "before",
+    "suite": "all",
+    "chrome": "158.0.8127.37",
+    "loading": [
+      {
+        "cache": "fresh-context",
+        "ms": 12254,
+        "navigationMs": 12861,
+        "readings": "초기 지도 · 지도 로딩 안정화\n\n영상\n영상 응답 확인\n지형\n카메라 위치 지형 확인\n건물\n표시 관측"
+      },
+      {
+        "cache": "revisit",
+        "ms": 6256,
+        "navigationMs": 6775,
+        "readings": "초기 지도 · 지도 로딩 안정화\n\n영상\n영상 응답 확인\n지형\n카메라 위치 지형 확인\n건물\n표시 관측"
+      },
+      {
+        "cache": "fresh-context",
+        "ms": 9753,
+        "navigationMs": 10782,
+        "readings": "초기 지도 · 지도 로딩 안정화\n\n영상\n영상 응답 확인\n지형\n카메라 위치 지형 확인\n건물\n표시 관측"
+      },
+      {
+        "cache": "revisit",
+        "ms": 7251,
+        "navigationMs": 7966,
+        "readings": "초기 지도 · 지도 로딩 안정화\n\n영상\n영상 응답 확인\n지형\n카메라 위치 지형 확인\n건물\n표시 관측"
+      },
+      {
+        "cache": "fresh-context",
+        "ms": 9014,
+        "navigationMs": 9894,
+        "readings": "초기 지도 · 지도 로딩 안정화\n\n영상\n영상 응답 확인\n지형\n카메라 위치 지형 확인\n건물\n표시 관측"
+      },
+      {
+        "cache": "revisit",
+        "ms": 7261,
+        "navigationMs": 7845,
+        "readings": "초기 지도 · 지도 로딩 안정화\n\n영상\n영상 응답 확인\n지형\n카메라 위치 지형 확인\n건물\n표시 관측"
+      },
+      {
+        "cache": "coast",
+        "ms": 66754,
+        "navigationMs": 67720,
+        "readings": "초기 지도 · 지도 로딩 안정화\n\n영상\n영상 응답 확인\n지형\n카메라 위치 지형 확인\n건물\n표시 관측"
+      },
+      {
+        "cache": "rural",
+        "ms": 20262,
+        "navigationMs": 21151,
+        "readings": "초기 지도 · 지도 로딩 안정화\n\n영상\n영상 응답 확인\n지형\n카메라 위치 지형 확인\n건물\n표시 관측"
+      },
+      {
+        "cache": "mountain",
+        "ms": 14258,
+        "navigationMs": 15118,
+        "readings": "초기 지도 · 지도 로딩 안정화\n\n영상\n영상 응답 확인\n지형\n카메라 위치 지형 확인\n건물\n표시 관측"
+      },
+      {
+        "cache": "reservoir",
+        "ms": 20253,
+        "navigationMs": 21175,
+        "readings": "초기 지도 · 지도 로딩 안정화\n\n영상\n영상 응답 확인\n지형\n카메라 위치 지형 확인\n건물\n표시 관측"
+      },
+      {
+        "cache": "urban",
+        "ms": 10005,
+        "navigationMs": 10966,
+        "readings": "초기 지도 · 지도 로딩 안정화\n\n영상\n영상 응답 확인\n지형\n카메라 위치 지형 확인\n건물\n표시 관측"
+      }
+    ],
+    "playback": [
+      {
+        "speed": 1,
+        "shown": true,
+        "run": 0,
+        "fps": 53.8,
+        "maxMs": 33.8,
+        "p95": 33.4,
+        "p99": 33.5,
+        "over100": 0
+      },
+      {
+        "speed": 1,
+        "shown": false,
+        "run": 0,
+        "fps": 58.2,
+        "maxMs": 33.4,
+        "p95": 16.8,
+        "p99": 33.4,
+        "over100": 0
+      },
+      {
+        "speed": 1,
+        "shown": true,
+        "run": 1,
+        "fps": 58.9,
+        "maxMs": 33.4,
+        "p95": 16.8,
+        "p99": 33.3,
+        "over100": 0
+      },
+      {
+        "speed": 1,
+        "shown": false,
+        "run": 1,
+        "fps": 53.9,
+        "maxMs": 33.4,
+        "p95": 33.4,
+        "p99": 33.4,
+        "over100": 0
+      },
+      {
+        "speed": 1,
+        "shown": true,
+        "run": 2,
+        "fps": 55.6,
+        "maxMs": 33.5,
+        "p95": 33.3,
+        "p99": 33.4,
+        "over100": 0
+      },
+      {
+        "speed": 1,
+        "shown": false,
+        "run": 2,
+        "fps": 59.1,
+        "maxMs": 33.4,
+        "p95": 16.8,
+        "p99": 33.3,
+        "over100": 0
+      },
+      {
+        "speed": 20,
+        "shown": true,
+        "run": 0,
+        "fps": 54.1,
+        "maxMs": 33.5,
+        "p95": 33.4,
+        "p99": 33.4,
+        "over100": 0
+      },
+      {
+        "speed": 20,
+        "shown": false,
+        "run": 0,
+        "fps": 52.7,
+        "maxMs": 33.7,
+        "p95": 33.4,
+        "p99": 33.4,
+        "over100": 0
+      },
+      {
+        "speed": 20,
+        "shown": true,
+        "run": 1,
+        "fps": 53.6,
+        "maxMs": 33.5,
+        "p95": 33.4,
+        "p99": 33.4,
+        "over100": 0
+      },
+      {
+        "speed": 20,
+        "shown": false,
+        "run": 1,
+        "fps": 53.5,
+        "maxMs": 33.8,
+        "p95": 33.4,
+        "p99": 33.5,
+        "over100": 0
+      },
+      {
+        "speed": 20,
+        "shown": true,
+        "run": 2,
+        "fps": 51.1,
+        "maxMs": 33.5,
+        "p95": 33.4,
+        "p99": 33.5,
+        "over100": 0
+      },
+      {
+        "speed": 20,
+        "shown": false,
+        "run": 2,
+        "fps": 51.1,
+        "maxMs": 33.6,
+        "p95": 33.4,
+        "p99": 33.5,
+        "over100": 0
+      }
+    ],
+    "views": [
+      {
+        "id": "chicago",
+        "canvas": [
+          1920,
+          1080,
+          1920,
+          1080
+        ],
+        "diag": "개발자 진단\n×\n현재 구간\ndemo-leg-2\n계획 고도 (m)\n335.3 m AMSL\n카메라 위도·경도\n41.876000, -87.620000\n카메라 타원체 높이\n301.3 m\n지형 타원체 높이\n149.0 m\n방위 / 피치\n360.0° / -4.0°\n\nAMSL의 타원체 높이 변환에는 EGM96 근사값을 사용합니다.\n\n항공영상\n연결됨\n지형\n연결됨\n건물\n연결됨\n건물 타일 관측\n렌더링 확인\nFPS\n56\n최장 프레임 / 100 ms 이상\n36 ms / 0\n지형·영상 / 건물 대기\n0 / 0"
+      },
+      {
+        "id": "coast",
+        "canvas": [
+          1920,
+          1080,
+          1920,
+          1080
+        ],
+        "diag": "개발자 진단\n×\n현재 구간\n구간 1\n계획 고도 (m)\n55.0 m ELLIPSOID\n카메라 위도·경도\n36.594474, 126.295798\n카메라 타원체 높이\n55.0 m\n지형 타원체 높이\n25.4 m\n방위 / 피치\n0.0° / -4.0°\n항공영상\n연결됨\n지형\n연결됨\n건물\n연결됨\n건물 타일 관측\n렌더링 확인\nFPS\n60\n최장 프레임 / 100 ms 이상\n20 ms / 0\n지형·영상 / 건물 대기\n0 / 0"
+      },
+      {
+        "id": "rural",
+        "canvas": [
+          1920,
+          1080,
+          1920,
+          1080
+        ],
+        "diag": "개발자 진단\n×\n현재 구간\n구간 1\n계획 고도 (m)\n245.0 m ELLIPSOID\n카메라 위도·경도\n36.061814, 127.555361\n카메라 타원체 높이\n245.0 m\n지형 타원체 높이\n183.4 m\n방위 / 피치\n360.0° / -4.0°\n항공영상\n연결됨\n지형\n연결됨\n건물\n연결됨\n건물 타일 관측\n렌더링 확인\nFPS\n55\n최장 프레임 / 100 ms 이상\n24 ms / 0\n지형·영상 / 건물 대기\n0 / 0"
+      },
+      {
+        "id": "mountain",
+        "canvas": [
+          1920,
+          1080,
+          1920,
+          1080
+        ],
+        "diag": "개발자 진단\n×\n현재 구간\n구간 1\n계획 고도 (m)\n890.0 m ELLIPSOID\n카메라 위도·경도\n36.345000, 127.207000\n카메라 타원체 높이\n890.0 m\n지형 타원체 높이\n693.5 m\n방위 / 피치\n0.0° / -4.0°\n항공영상\n연결됨\n지형\n연결됨\n건물\n연결됨\n건물 타일 관측\n렌더링 확인\nFPS\n60\n최장 프레임 / 100 ms 이상\n20 ms / 0\n지형·영상 / 건물 대기\n0 / 0"
+      },
+      {
+        "id": "reservoir",
+        "canvas": [
+          1920,
+          1080,
+          1920,
+          1080
+        ],
+        "diag": "개발자 진단\n×\n현재 구간\n구간 1\n계획 고도 (m)\n215.0 m ELLIPSOID\n카메라 위도·경도\n36.465000, 127.487000\n카메라 타원체 높이\n215.0 m\n지형 타원체 높이\n95.3 m\n방위 / 피치\n360.0° / -4.0°\n항공영상\n연결됨\n지형\n연결됨\n건물\n연결됨\n건물 타일 관측\n렌더링 확인\nFPS\n60\n최장 프레임 / 100 ms 이상\n20 ms / 0\n지형·영상 / 건물 대기\n0 / 0"
+      },
+      {
+        "id": "urban",
+        "canvas": [
+          1920,
+          1080,
+          1920,
+          1080
+        ],
+        "diag": "개발자 진단\n×\n현재 구간\n구간 1\n계획 고도 (m)\n255.0 m ELLIPSOID\n카메라 위도·경도\n37.554000, 126.974000\n카메라 타원체 높이\n255.0 m\n지형 타원체 높이\n66.8 m\n방위 / 피치\n360.0° / -4.0°\n항공영상\n연결됨\n지형\n연결됨\n건물\n연결됨\n건물 타일 관측\n렌더링 확인\nFPS\n55\n최장 프레임 / 100 ms 이상\n36 ms / 0\n지형·영상 / 건물 대기\n0 / 0"
+      }
+    ],
+    "errors": {},
+    "renderer": "ANGLE (Intel, Intel(R) Arc(TM) 140T GPU (16GB) (0x00007D51) Direct3D11 vs_5_0 ps_5_0, D3D11-32.0.101.8860)",
+    "completed": true
+  },
+  "s13-before-ground.json": {
+    "variant": "before",
+    "suite": "ground",
+    "chrome": "158.0.8127.37",
+    "loading": [
+      {
+        "cache": "ground",
+        "ms": 13252,
+        "navigationMs": 14040,
+        "readings": "초기 지도 · 지도 로딩 안정화\n\n영상\n영상 응답 확인\n지형\n카메라 위치 지형 확인\n건물\n표시 관측",
+        "remoteCompletions": 272,
+        "remoteRequestP95Ms": 274
+      }
+    ],
+    "playback": [],
+    "views": [
+      {
+        "id": "ground",
+        "canvas": [
+          1920,
+          1080,
+          1920,
+          1080
+        ],
+        "diag": "개발자 진단\n×\n현재 구간\n구간 1\n계획 고도 (m)\n27.9 m ELLIPSOID\n카메라 위도·경도\n36.594474, 126.295798\n카메라 타원체 높이\n27.9 m\n지형 타원체 높이\n25.4 m\n방위 / 피치\n0.0° / -4.0°\n항공영상\n연결됨\n지형\n연결됨\n건물\n연결됨\n건물 타일 관측\n렌더링 확인\nFPS\n60\n최장 프레임 / 100 ms 이상\n20 ms / 0\n지형·영상 / 건물 대기\n0 / 0"
+      }
+    ],
+    "errors": {},
+    "renderer": "ANGLE (Intel, Intel(R) Arc(TM) 140T GPU (16GB) (0x00007D51) Direct3D11 vs_5_0 ps_5_0, D3D11-32.0.101.8860)",
+    "completed": true
+  },
+  "s13-performance-playback.json": {
+    "variant": "performance",
+    "suite": "playback",
+    "chrome": "158.0.8127.37",
+    "loading": [
+      {
+        "cache": "fresh-context",
+        "ms": 11504,
+        "navigationMs": 12706,
+        "readings": "초기 지도 · 지도 로딩 안정화\n\n영상\n현재 시야 영상 확인\n지형\n카메라 위치 지형 확인\n건물\n표시 관측",
+        "remoteCompletions": 162,
+        "remoteRequestP95Ms": 3129
+      },
+      {
+        "cache": "revisit",
+        "ms": 5001,
+        "navigationMs": 5735,
+        "readings": "초기 지도 · 지도 로딩 안정화\n\n영상\n현재 시야 영상 확인\n지형\n카메라 위치 지형 확인\n건물\n표시 관측",
+        "remoteCompletions": 161,
+        "remoteRequestP95Ms": 57
+      }
+    ],
+    "playback": [
+      {
+        "speed": 1,
+        "shown": true,
+        "run": 0,
+        "fps": 60.1,
+        "maxMs": 17.1,
+        "p95": 16.8,
+        "p99": 16.9,
+        "over100": 0
+      },
+      {
+        "speed": 1,
+        "shown": true,
+        "run": 1,
+        "fps": 60.1,
+        "maxMs": 17,
+        "p95": 16.8,
+        "p99": 16.9,
+        "over100": 0
+      },
+      {
+        "speed": 1,
+        "shown": true,
+        "run": 2,
+        "fps": 60.1,
+        "maxMs": 17.1,
+        "p95": 16.8,
+        "p99": 16.9,
+        "over100": 0
+      },
+      {
+        "speed": 20,
+        "shown": true,
+        "run": 0,
+        "fps": 60.1,
+        "maxMs": 17.2,
+        "p95": 16.8,
+        "p99": 16.9,
+        "over100": 0
+      },
+      {
+        "speed": 20,
+        "shown": true,
+        "run": 1,
+        "fps": 60.1,
+        "maxMs": 17.1,
+        "p95": 16.8,
+        "p99": 16.9,
+        "over100": 0
+      },
+      {
+        "speed": 20,
+        "shown": true,
+        "run": 2,
+        "fps": 60.1,
+        "maxMs": 17.1,
+        "p95": 16.8,
+        "p99": 17,
+        "over100": 0
+      }
+    ],
+    "views": [
+      {
+        "id": "chicago",
+        "canvas": [
+          1920,
+          1080,
+          1632,
+          918
+        ],
+        "diag": "개발자 진단\n×\n현재 구간\ndemo-leg-2\n계획 고도 (m)\n335.3 m AMSL\n카메라 위도·경도\n41.876000, -87.620000\n카메라 타원체 높이\n301.3 m\n지형 타원체 높이\n149.0 m\n방위 / 피치\n360.0° / -4.0°\n\nAMSL의 타원체 높이 변환에는 EGM96 근사값을 사용합니다.\n\n항공영상\n연결됨\n지형\n연결됨\n건물\n연결됨\n건물 타일 관측\n렌더링 확인\nFPS\n60\n프레임 P95 / P99\n18.3 / 19.0 ms\n화면 → 렌더링 해상도\n1920×1080 → 1632×918\n영상 타일 · 공급자 최대 단계\n256×256 · L20\n건물 타일 메모리\n27 MiB\n최장 프레임 / 100 ms 이상\n19 ms / 0\n지형·영상 / 건물 대기\n0 / 0"
+      }
+    ],
+    "errors": {},
+    "renderer": "ANGLE (Intel, Intel(R) Arc(TM) 140T GPU (16GB) (0x00007D51) Direct3D11 vs_5_0 ps_5_0, D3D11-32.0.101.8860)",
+    "completed": true
+  },
+  "s13-balanced-all.json": {
+    "variant": "balanced",
+    "suite": "all",
+    "chrome": "158.0.8127.37",
+    "loading": [
+      {
+        "cache": "fresh-context",
+        "ms": 12004,
+        "navigationMs": 12996,
+        "readings": "초기 지도 · 지도 로딩 안정화\n\n영상\n현재 시야 영상 확인\n지형\n카메라 위치 지형 확인\n건물\n표시 관측",
+        "remoteCompletions": 219,
+        "remoteRequestP95Ms": 2424
+      },
+      {
+        "cache": "revisit",
+        "ms": 6008,
+        "navigationMs": 6344,
+        "readings": "초기 지도 · 지도 로딩 안정화\n\n영상\n현재 시야 영상 확인\n지형\n카메라 위치 지형 확인\n건물\n표시 관측",
+        "remoteCompletions": 216,
+        "remoteRequestP95Ms": 54
+      },
+      {
+        "cache": "fresh-context",
+        "ms": 10756,
+        "navigationMs": 12206,
+        "readings": "초기 지도 · 지도 로딩 안정화\n\n영상\n현재 시야 영상 확인\n지형\n카메라 위치 지형 확인\n건물\n표시 관측",
+        "remoteCompletions": 220,
+        "remoteRequestP95Ms": 815
+      },
+      {
+        "cache": "revisit",
+        "ms": 6250,
+        "navigationMs": 6799,
+        "readings": "초기 지도 · 지도 로딩 안정화\n\n영상\n현재 시야 영상 확인\n지형\n카메라 위치 지형 확인\n건물\n표시 관측",
+        "remoteCompletions": 216,
+        "remoteRequestP95Ms": 47
+      },
+      {
+        "cache": "fresh-context",
+        "ms": 10005,
+        "navigationMs": 10505,
+        "readings": "초기 지도 · 지도 로딩 안정화\n\n영상\n현재 시야 영상 확인\n지형\n카메라 위치 지형 확인\n건물\n표시 관측",
+        "remoteCompletions": 218,
+        "remoteRequestP95Ms": 1757
+      },
+      {
+        "cache": "revisit",
+        "ms": 6258,
+        "navigationMs": 6858,
+        "readings": "초기 지도 · 지도 로딩 안정화\n\n영상\n현재 시야 영상 확인\n지형\n카메라 위치 지형 확인\n건물\n표시 관측",
+        "remoteCompletions": 218,
+        "remoteRequestP95Ms": 51
+      },
+      {
+        "cache": "coast",
+        "ms": 8009,
+        "navigationMs": 8878,
+        "readings": "초기 지도 · 지도 로딩 안정화\n\n영상\n현재 시야 영상 확인\n지형\n카메라 위치 지형 확인\n건물\n표시 관측",
+        "remoteCompletions": 116,
+        "remoteRequestP95Ms": 332
+      },
+      {
+        "cache": "rural",
+        "ms": 25253,
+        "navigationMs": 25722,
+        "readings": "초기 지도 · 지도 로딩 안정화\n\n영상\n현재 시야 영상 확인\n지형\n카메라 위치 지형 확인\n건물\n표시 관측",
+        "remoteCompletions": 180,
+        "remoteRequestP95Ms": 298
+      },
+      {
+        "cache": "mountain",
+        "ms": 10005,
+        "navigationMs": 10964,
+        "readings": "초기 지도 · 지도 로딩 안정화\n\n영상\n현재 시야 영상 확인\n지형\n카메라 위치 지형 확인\n건물\n표시 관측",
+        "remoteCompletions": 210,
+        "remoteRequestP95Ms": 1075
+      },
+      {
+        "cache": "reservoir",
+        "ms": 14258,
+        "navigationMs": 15038,
+        "readings": "초기 지도 · 지도 로딩 안정화\n\n영상\n현재 시야 영상 확인\n지형\n카메라 위치 지형 확인\n건물\n표시 관측",
+        "remoteCompletions": 145,
+        "remoteRequestP95Ms": 909
+      },
+      {
+        "cache": "urban",
+        "ms": 13255,
+        "navigationMs": 14044,
+        "readings": "초기 지도 · 지도 로딩 안정화\n\n영상\n현재 시야 영상 확인\n지형\n카메라 위치 지형 확인\n건물\n표시 관측",
+        "remoteCompletions": 223,
+        "remoteRequestP95Ms": 1634
+      }
+    ],
+    "playback": [
+      {
+        "speed": 1,
+        "shown": true,
+        "run": 0,
+        "fps": 59.6,
+        "maxMs": 33.4,
+        "p95": 16.8,
+        "p99": 17.1,
+        "over100": 0
+      },
+      {
+        "speed": 1,
+        "shown": false,
+        "run": 0,
+        "fps": 58.8,
+        "maxMs": 33.4,
+        "p95": 16.8,
+        "p99": 33.4,
+        "over100": 0
+      },
+      {
+        "speed": 1,
+        "shown": true,
+        "run": 1,
+        "fps": 55.8,
+        "maxMs": 33.5,
+        "p95": 33.3,
+        "p99": 33.4,
+        "over100": 0
+      },
+      {
+        "speed": 1,
+        "shown": false,
+        "run": 1,
+        "fps": 57.7,
+        "maxMs": 33.5,
+        "p95": 16.9,
+        "p99": 33.4,
+        "over100": 0
+      },
+      {
+        "speed": 1,
+        "shown": true,
+        "run": 2,
+        "fps": 55.2,
+        "maxMs": 33.6,
+        "p95": 33.3,
+        "p99": 33.4,
+        "over100": 0
+      },
+      {
+        "speed": 1,
+        "shown": false,
+        "run": 2,
+        "fps": 57.4,
+        "maxMs": 50.1,
+        "p95": 16.9,
+        "p99": 33.4,
+        "over100": 0
+      },
+      {
+        "speed": 20,
+        "shown": true,
+        "run": 0,
+        "fps": 52.2,
+        "maxMs": 33.7,
+        "p95": 33.3,
+        "p99": 33.6,
+        "over100": 0
+      },
+      {
+        "speed": 20,
+        "shown": false,
+        "run": 0,
+        "fps": 52.4,
+        "maxMs": 33.8,
+        "p95": 33.4,
+        "p99": 33.5,
+        "over100": 0
+      },
+      {
+        "speed": 20,
+        "shown": true,
+        "run": 1,
+        "fps": 52.7,
+        "maxMs": 33.9,
+        "p95": 33.4,
+        "p99": 33.7,
+        "over100": 0
+      },
+      {
+        "speed": 20,
+        "shown": false,
+        "run": 1,
+        "fps": 52.5,
+        "maxMs": 33.6,
+        "p95": 33.4,
+        "p99": 33.5,
+        "over100": 0
+      },
+      {
+        "speed": 20,
+        "shown": true,
+        "run": 2,
+        "fps": 52.7,
+        "maxMs": 34,
+        "p95": 33.3,
+        "p99": 33.5,
+        "over100": 0
+      },
+      {
+        "speed": 20,
+        "shown": false,
+        "run": 2,
+        "fps": 52.9,
+        "maxMs": 33.8,
+        "p95": 33.4,
+        "p99": 33.6,
+        "over100": 0
+      },
+      {
+        "speed": 10,
+        "shown": true,
+        "run": 0,
+        "fps": 53,
+        "maxMs": 33.6,
+        "p95": 33.4,
+        "p99": 33.5,
+        "over100": 0
+      },
+      {
+        "speed": 10,
+        "shown": true,
+        "run": 1,
+        "fps": 54.9,
+        "maxMs": 33.5,
+        "p95": 33.3,
+        "p99": 33.4,
+        "over100": 0
+      },
+      {
+        "speed": 10,
+        "shown": true,
+        "run": 2,
+        "fps": 53.4,
+        "maxMs": 33.7,
+        "p95": 33.4,
+        "p99": 33.4,
+        "over100": 0
+      },
+      {
+        "speed": 60,
+        "shown": true,
+        "run": 0,
+        "fps": 57.5,
+        "maxMs": 50.1,
+        "p95": 16.9,
+        "p99": 33.4,
+        "over100": 0
+      },
+      {
+        "speed": 60,
+        "shown": true,
+        "run": 1,
+        "fps": 55.2,
+        "maxMs": 50,
+        "p95": 33.3,
+        "p99": 33.5,
+        "over100": 0
+      },
+      {
+        "speed": 60,
+        "shown": true,
+        "run": 2,
+        "fps": 55.9,
+        "maxMs": 33.7,
+        "p95": 33.3,
+        "p99": 33.4,
+        "over100": 0
+      }
+    ],
+    "views": [
+      {
+        "id": "chicago",
+        "canvas": [
+          1920,
+          1080,
+          1920,
+          1080
+        ],
+        "diag": "개발자 진단\n×\n현재 구간\ndemo-leg-2\n계획 고도 (m)\n335.3 m AMSL\n카메라 위도·경도\n41.876000, -87.620000\n카메라 타원체 높이\n301.3 m\n지형 타원체 높이\n149.0 m\n방위 / 피치\n360.0° / -4.0°\n\nAMSL의 타원체 높이 변환에는 EGM96 근사값을 사용합니다.\n\n항공영상\n연결됨\n지형\n연결됨\n건물\n연결됨\n건물 타일 관측\n렌더링 확인\nFPS\n60\n프레임 P95 / P99\n18.2 / 18.5 ms\n화면 → 렌더링 해상도\n1920×1080 → 1920×1080\n영상 타일 · 공급자 최대 단계\n256×256 · L20\n건물 타일 메모리\n31 MiB\n최장 프레임 / 100 ms 이상\n19 ms / 0\n지형·영상 / 건물 대기\n0 / 0"
+      },
+      {
+        "id": "coast",
+        "canvas": [
+          1920,
+          1080,
+          1920,
+          1080
+        ],
+        "diag": "개발자 진단\n×\n현재 구간\n구간 1\n계획 고도 (m)\n55.0 m ELLIPSOID\n카메라 위도·경도\n36.594474, 126.295798\n카메라 타원체 높이\n55.0 m\n지형 타원체 높이\n25.4 m\n방위 / 피치\n0.0° / -4.0°\n항공영상\n연결됨\n지형\n연결됨\n건물\n연결됨\n건물 타일 관측\n렌더링 확인\nFPS\n60\n프레임 P95 / P99\n18.7 / 23.3 ms\n화면 → 렌더링 해상도\n1920×1080 → 1920×1080\n영상 타일 · 공급자 최대 단계\n256×256 · L20\n건물 타일 메모리\n5 MiB\n최장 프레임 / 100 ms 이상\n23 ms / 0\n지형·영상 / 건물 대기\n0 / 0"
+      },
+      {
+        "id": "rural",
+        "canvas": [
+          1920,
+          1080,
+          1920,
+          1080
+        ],
+        "diag": "개발자 진단\n×\n현재 구간\n구간 1\n계획 고도 (m)\n245.0 m ELLIPSOID\n카메라 위도·경도\n36.061814, 127.555361\n카메라 타원체 높이\n245.0 m\n지형 타원체 높이\n183.4 m\n방위 / 피치\n360.0° / -4.0°\n항공영상\n연결됨\n지형\n연결됨\n건물\n연결됨\n건물 타일 관측\n렌더링 확인\nFPS\n60\n프레임 P95 / P99\n18.6 / 20.5 ms\n화면 → 렌더링 해상도\n1920×1080 → 1920×1080\n영상 타일 · 공급자 최대 단계\n256×256 · L20\n건물 타일 메모리\n6 MiB\n최장 프레임 / 100 ms 이상\n21 ms / 0\n지형·영상 / 건물 대기\n0 / 0"
+      },
+      {
+        "id": "mountain",
+        "canvas": [
+          1920,
+          1080,
+          1920,
+          1080
+        ],
+        "diag": "개발자 진단\n×\n현재 구간\n구간 1\n계획 고도 (m)\n890.0 m ELLIPSOID\n카메라 위도·경도\n36.345000, 127.207000\n카메라 타원체 높이\n890.0 m\n지형 타원체 높이\n693.5 m\n방위 / 피치\n0.0° / -4.0°\n항공영상\n연결됨\n지형\n연결됨\n건물\n연결됨\n건물 타일 관측\n렌더링 확인\nFPS\n60\n프레임 P95 / P99\n18.4 / 18.6 ms\n화면 → 렌더링 해상도\n1920×1080 → 1920×1080\n영상 타일 · 공급자 최대 단계\n256×256 · L20\n건물 타일 메모리\n16 MiB\n최장 프레임 / 100 ms 이상\n19 ms / 0\n지형·영상 / 건물 대기\n0 / 0"
+      },
+      {
+        "id": "reservoir",
+        "canvas": [
+          1920,
+          1080,
+          1920,
+          1080
+        ],
+        "diag": "개발자 진단\n×\n현재 구간\n구간 1\n계획 고도 (m)\n215.0 m ELLIPSOID\n카메라 위도·경도\n36.465000, 127.487000\n카메라 타원체 높이\n215.0 m\n지형 타원체 높이\n95.3 m\n방위 / 피치\n360.0° / -4.0°\n항공영상\n연결됨\n지형\n연결됨\n건물\n연결됨\n건물 타일 관측\n렌더링 확인\nFPS\n60\n프레임 P95 / P99\n19.2 / 21.6 ms\n화면 → 렌더링 해상도\n1920×1080 → 1920×1080\n영상 타일 · 공급자 최대 단계\n256×256 · L20\n건물 타일 메모리\n13 MiB\n최장 프레임 / 100 ms 이상\n22 ms / 0\n지형·영상 / 건물 대기\n0 / 0"
+      },
+      {
+        "id": "urban",
+        "canvas": [
+          1920,
+          1080,
+          1920,
+          1080
+        ],
+        "diag": "개발자 진단\n×\n현재 구간\n구간 1\n계획 고도 (m)\n255.0 m ELLIPSOID\n카메라 위도·경도\n37.554000, 126.974000\n카메라 타원체 높이\n255.0 m\n지형 타원체 높이\n66.8 m\n방위 / 피치\n360.0° / -4.0°\n항공영상\n연결됨\n지형\n연결됨\n건물\n연결됨\n건물 타일 관측\n렌더링 확인\nFPS\n57\n프레임 P95 / P99\n32.5 / 34.2 ms\n화면 → 렌더링 해상도\n1920×1080 → 1920×1080\n영상 타일 · 공급자 최대 단계\n256×256 · L20\n건물 타일 메모리\n29 MiB\n최장 프레임 / 100 ms 이상\n34 ms / 0\n지형·영상 / 건물 대기\n0 / 0"
+      }
+    ],
+    "errors": {},
+    "renderer": "ANGLE (Intel, Intel(R) Arc(TM) 140T GPU (16GB) (0x00007D51) Direct3D11 vs_5_0 ps_5_0, D3D11-32.0.101.8860)",
+    "completed": true
+  },
+  "s13-balanced-ground.json": {
+    "variant": "balanced",
+    "suite": "ground",
+    "chrome": "158.0.8127.37",
+    "loading": [
+      {
+        "cache": "ground",
+        "ms": 9511,
+        "navigationMs": 10558,
+        "readings": "초기 지도 · 지도 로딩 안정화\n\n영상\n현재 시야 영상 확인\n지형\n카메라 위치 지형 확인\n건물\n표시 관측",
+        "remoteCompletions": 116,
+        "remoteRequestP95Ms": 323
+      }
+    ],
+    "playback": [],
+    "views": [
+      {
+        "id": "ground",
+        "canvas": [
+          1920,
+          1080,
+          1920,
+          1080
+        ],
+        "diag": "개발자 진단\n×\n현재 구간\n구간 1\n계획 고도 (m)\n27.9 m ELLIPSOID\n카메라 위도·경도\n36.594474, 126.295798\n카메라 타원체 높이\n27.9 m\n지형 타원체 높이\n25.4 m\n방위 / 피치\n0.0° / -4.0°\n항공영상\n연결됨\n지형\n연결됨\n건물\n연결됨\n건물 타일 관측\n렌더링 확인\nFPS\n60\n프레임 P95 / P99\n19.3 / 20.6 ms\n화면 → 렌더링 해상도\n1920×1080 → 1920×1080\n영상 타일 · 공급자 최대 단계\n256×256 · L20\n건물 타일 메모리\n5 MiB\n최장 프레임 / 100 ms 이상\n21 ms / 0\n지형·영상 / 건물 대기\n0 / 0"
+      }
+    ],
+    "errors": {},
+    "renderer": "ANGLE (Intel, Intel(R) Arc(TM) 140T GPU (16GB) (0x00007D51) Direct3D11 vs_5_0 ps_5_0, D3D11-32.0.101.8860)",
+    "completed": true
+  },
+  "s13-quality-all.json": {
+    "variant": "quality",
+    "suite": "all",
+    "chrome": "158.0.8127.37",
+    "loading": [
+      {
+        "cache": "fresh-context",
+        "ms": 14502,
+        "navigationMs": 15277,
+        "readings": "초기 지도 · 지도 로딩 안정화\n\n영상\n현재 시야 영상 확인\n지형\n카메라 위치 지형 확인\n건물\n표시 관측",
+        "remoteCompletions": 247,
+        "remoteRequestP95Ms": 1141
+      },
+      {
+        "cache": "revisit",
+        "ms": 9251,
+        "navigationMs": 9933,
+        "readings": "초기 지도 · 지도 로딩 안정화\n\n영상\n현재 시야 영상 확인\n지형\n카메라 위치 지형 확인\n건물\n표시 관측",
+        "remoteCompletions": 244,
+        "remoteRequestP95Ms": 66
+      },
+      {
+        "cache": "coast",
+        "ms": 38259,
+        "navigationMs": 39050,
+        "readings": "초기 지도 · 지도 로딩 안정화\n\n영상\n현재 시야 영상 확인\n지형\n카메라 위치 지형 확인\n건물\n표시 관측",
+        "remoteCompletions": 125,
+        "remoteRequestP95Ms": 451
+      },
+      {
+        "cache": "rural",
+        "ms": 31505,
+        "navigationMs": 32504,
+        "readings": "초기 지도 · 지도 로딩 안정화\n\n영상\n현재 시야 영상 확인\n지형\n카메라 위치 지형 확인\n건물\n표시 관측",
+        "remoteCompletions": 209,
+        "remoteRequestP95Ms": 363
+      },
+      {
+        "cache": "mountain",
+        "ms": 14000,
+        "navigationMs": 14561,
+        "readings": "초기 지도 · 지도 로딩 안정화\n\n영상\n현재 시야 영상 확인\n지형\n카메라 위치 지형 확인\n건물\n표시 관측",
+        "remoteCompletions": 228,
+        "remoteRequestP95Ms": 1168
+      },
+      {
+        "cache": "reservoir",
+        "ms": 28257,
+        "navigationMs": 28925,
+        "readings": "초기 지도 · 지도 로딩 안정화\n\n영상\n현재 시야 영상 확인\n지형\n카메라 위치 지형 확인\n건물\n표시 관측",
+        "remoteCompletions": 152,
+        "remoteRequestP95Ms": 822
+      },
+      {
+        "cache": "urban",
+        "ms": 26251,
+        "navigationMs": 26822,
+        "readings": "초기 지도 · 지도 로딩 안정화\n\n영상\n현재 시야 영상 확인\n지형\n카메라 위치 지형 확인\n건물\n표시 관측",
+        "remoteCompletions": 248,
+        "remoteRequestP95Ms": 1826
+      }
+    ],
+    "playback": [
+      {
+        "speed": 1,
+        "shown": true,
+        "run": 0,
+        "fps": 39.6,
+        "maxMs": 116.7,
+        "p95": 33.4,
+        "p99": 50,
+        "over100": 1
+      },
+      {
+        "speed": 1,
+        "shown": true,
+        "run": 1,
+        "fps": 40.8,
+        "maxMs": 33.6,
+        "p95": 33.4,
+        "p99": 33.5,
+        "over100": 0
+      },
+      {
+        "speed": 1,
+        "shown": true,
+        "run": 2,
+        "fps": 42,
+        "maxMs": 33.6,
+        "p95": 33.4,
+        "p99": 33.5,
+        "over100": 0
+      },
+      {
+        "speed": 20,
+        "shown": true,
+        "run": 0,
+        "fps": 40.6,
+        "maxMs": 50,
+        "p95": 33.4,
+        "p99": 33.5,
+        "over100": 0
+      },
+      {
+        "speed": 20,
+        "shown": true,
+        "run": 1,
+        "fps": 40.5,
+        "maxMs": 33.9,
+        "p95": 33.4,
+        "p99": 33.7,
+        "over100": 0
+      },
+      {
+        "speed": 20,
+        "shown": true,
+        "run": 2,
+        "fps": 40.3,
+        "maxMs": 33.9,
+        "p95": 33.4,
+        "p99": 33.6,
+        "over100": 0
+      }
+    ],
+    "views": [
+      {
+        "id": "chicago",
+        "canvas": [
+          1920,
+          1080,
+          2208,
+          1242
+        ],
+        "diag": "개발자 진단\n×\n현재 구간\ndemo-leg-2\n계획 고도 (m)\n335.3 m AMSL\n카메라 위도·경도\n41.876000, -87.620000\n카메라 타원체 높이\n301.3 m\n지형 타원체 높이\n149.0 m\n방위 / 피치\n360.0° / -4.0°\n\nAMSL의 타원체 높이 변환에는 EGM96 근사값을 사용합니다.\n\n항공영상\n연결됨\n지형\n연결됨\n건물\n연결됨\n건물 타일 관측\n렌더링 확인\nFPS\n42\n프레임 P95 / P99\n38.6 / 45.8 ms\n화면 → 렌더링 해상도\n1920×1080 → 2208×1242\n영상 타일 · 공급자 최대 단계\n256×256 · L20\n건물 타일 메모리\n33 MiB\n최장 프레임 / 100 ms 이상\n46 ms / 0\n지형·영상 / 건물 대기\n0 / 0"
+      },
+      {
+        "id": "coast",
+        "canvas": [
+          1920,
+          1080,
+          2208,
+          1242
+        ],
+        "diag": "개발자 진단\n×\n현재 구간\n구간 1\n계획 고도 (m)\n55.0 m ELLIPSOID\n카메라 위도·경도\n36.594474, 126.295798\n카메라 타원체 높이\n55.0 m\n지형 타원체 높이\n25.4 m\n방위 / 피치\n0.0° / -4.0°\n항공영상\n연결됨\n지형\n연결됨\n건물\n연결됨\n건물 타일 관측\n렌더링 확인\nFPS\n51\n프레임 P95 / P99\n35.2 / 36.5 ms\n화면 → 렌더링 해상도\n1920×1080 → 2208×1242\n영상 타일 · 공급자 최대 단계\n256×256 · L20\n건물 타일 메모리\n6 MiB\n최장 프레임 / 100 ms 이상\n37 ms / 0\n지형·영상 / 건물 대기\n0 / 0"
+      },
+      {
+        "id": "rural",
+        "canvas": [
+          1920,
+          1080,
+          2208,
+          1242
+        ],
+        "diag": "개발자 진단\n×\n현재 구간\n구간 1\n계획 고도 (m)\n245.0 m ELLIPSOID\n카메라 위도·경도\n36.061814, 127.555361\n카메라 타원체 높이\n245.0 m\n지형 타원체 높이\n183.4 m\n방위 / 피치\n360.0° / -4.0°\n항공영상\n연결됨\n지형\n연결됨\n건물\n연결됨\n건물 타일 관측\n렌더링 확인\nFPS\n47\n프레임 P95 / P99\n35.7 / 36.9 ms\n화면 → 렌더링 해상도\n1920×1080 → 2208×1242\n영상 타일 · 공급자 최대 단계\n256×256 · L20\n건물 타일 메모리\n8 MiB\n최장 프레임 / 100 ms 이상\n37 ms / 0\n지형·영상 / 건물 대기\n0 / 0"
+      },
+      {
+        "id": "mountain",
+        "canvas": [
+          1920,
+          1080,
+          2208,
+          1242
+        ],
+        "diag": "개발자 진단\n×\n현재 구간\n구간 1\n계획 고도 (m)\n890.0 m ELLIPSOID\n카메라 위도·경도\n36.345000, 127.207000\n카메라 타원체 높이\n890.0 m\n지형 타원체 높이\n693.5 m\n방위 / 피치\n0.0° / -4.0°\n항공영상\n연결됨\n지형\n연결됨\n건물\n연결됨\n건물 타일 관측\n렌더링 확인\nFPS\n41\n프레임 P95 / P99\n33.6 / 86.8 ms\n화면 → 렌더링 해상도\n1920×1080 → 2208×1242\n영상 타일 · 공급자 최대 단계\n256×256 · L20\n건물 타일 메모리\n16 MiB\n최장 프레임 / 100 ms 이상\n87 ms / 0\n지형·영상 / 건물 대기\n0 / 0"
+      },
+      {
+        "id": "reservoir",
+        "canvas": [
+          1920,
+          1080,
+          2208,
+          1242
+        ],
+        "diag": "개발자 진단\n×\n현재 구간\n구간 1\n계획 고도 (m)\n215.0 m ELLIPSOID\n카메라 위도·경도\n36.465000, 127.487000\n카메라 타원체 높이\n215.0 m\n지형 타원체 높이\n95.3 m\n방위 / 피치\n360.0° / -4.0°\n항공영상\n연결됨\n지형\n연결됨\n건물\n연결됨\n건물 타일 관측\n렌더링 확인\nFPS\n50\n프레임 P95 / P99\n35.0 / 35.9 ms\n화면 → 렌더링 해상도\n1920×1080 → 2208×1242\n영상 타일 · 공급자 최대 단계\n256×256 · L20\n건물 타일 메모리\n13 MiB\n최장 프레임 / 100 ms 이상\n36 ms / 0\n지형·영상 / 건물 대기\n0 / 0"
+      },
+      {
+        "id": "urban",
+        "canvas": [
+          1920,
+          1080,
+          2208,
+          1242
+        ],
+        "diag": "개발자 진단\n×\n현재 구간\n구간 1\n계획 고도 (m)\n255.0 m ELLIPSOID\n카메라 위도·경도\n37.554000, 126.974000\n카메라 타원체 높이\n255.0 m\n지형 타원체 높이\n66.8 m\n방위 / 피치\n360.0° / -4.0°\n항공영상\n연결됨\n지형\n연결됨\n건물\n연결됨\n건물 타일 관측\n렌더링 확인\nFPS\n39\n프레임 P95 / P99\n28.6 / 29.2 ms\n화면 → 렌더링 해상도\n1920×1080 → 2208×1242\n영상 타일 · 공급자 최대 단계\n256×256 · L20\n건물 타일 메모리\n36 MiB\n최장 프레임 / 100 ms 이상\n29 ms / 0\n지형·영상 / 건물 대기\n0 / 0"
+      }
+    ],
+    "errors": {
+      "net::ERR_ABORTED": 1
+    },
+    "renderer": "ANGLE (Intel, Intel(R) Arc(TM) 140T GPU (16GB) (0x00007D51) Direct3D11 vs_5_0 ps_5_0, D3D11-32.0.101.8860)",
+    "completed": true
+  },
+  "s13-quality-ground.json": {
+    "variant": "quality",
+    "suite": "ground",
+    "chrome": "158.0.8127.37",
+    "loading": [
+      {
+        "cache": "ground",
+        "ms": 12501,
+        "navigationMs": 13275,
+        "readings": "초기 지도 · 지도 로딩 안정화\n\n영상\n현재 시야 영상 확인\n지형\n카메라 위치 지형 확인\n건물\n표시 관측",
+        "remoteCompletions": 122,
+        "remoteRequestP95Ms": 203
+      }
+    ],
+    "playback": [],
+    "views": [
+      {
+        "id": "ground",
+        "canvas": [
+          1920,
+          1080,
+          2208,
+          1242
+        ],
+        "diag": "개발자 진단\n×\n현재 구간\n구간 1\n계획 고도 (m)\n27.9 m ELLIPSOID\n카메라 위도·경도\n36.594474, 126.295798\n카메라 타원체 높이\n27.9 m\n지형 타원체 높이\n25.3 m\n방위 / 피치\n0.0° / -4.0°\n항공영상\n연결됨\n지형\n연결됨\n건물\n연결됨\n건물 타일 관측\n렌더링 확인\nFPS\n51\n프레임 P95 / P99\n22.3 / 26.0 ms\n화면 → 렌더링 해상도\n1920×1080 → 2208×1242\n영상 타일 · 공급자 최대 단계\n256×256 · L20\n건물 타일 메모리\n6 MiB\n최장 프레임 / 100 ms 이상\n26 ms / 0\n지형·영상 / 건물 대기\n0 / 0"
+      }
+    ],
+    "errors": {},
+    "renderer": "ANGLE (Intel, Intel(R) Arc(TM) 140T GPU (16GB) (0x00007D51) Direct3D11 vs_5_0 ps_5_0, D3D11-32.0.101.8860)",
+    "completed": true
+  },
+  "s13-balanced-preferences.json": {
+    "variant": "balanced",
+    "suite": "preferences",
+    "chrome": "158.0.8127.37",
+    "loading": [
+      {
+        "cache": "preference-test",
+        "ms": 10509,
+        "navigationMs": 11244,
+        "readings": "초기 지도 · 지도 로딩 안정화\n\n영상\n현재 시야 영상 확인\n지형\n카메라 위치 지형 확인\n건물\n표시 관측",
+        "remoteCompletions": 219,
+        "remoteRequestP95Ms": 1778
+      },
+      {
+        "cache": "after-preference",
+        "ms": 5757,
+        "navigationMs": 6640,
+        "readings": "초기 지도 · 지도 로딩 안정화\n\n영상\n현재 시야 영상 확인\n지형\n카메라 위치 지형 확인\n건물\n표시 관측",
+        "remoteCompletions": 234,
+        "remoteRequestP95Ms": 156
+      }
+    ],
+    "playback": [],
+    "views": [],
+    "errors": {
+      "net::ERR_ABORTED": 86
+    },
+    "renderer": "ANGLE (Intel, Intel(R) Arc(TM) 140T GPU (16GB) (0x00007D51) Direct3D11 vs_5_0 ps_5_0, D3D11-32.0.101.8860)",
+    "layouts": [
+      {
+        "width": 1280,
+        "height": 720,
+        "frames": {
+          "fps": 60.2,
+          "maxMs": 17.2,
+          "p95": 16.8,
+          "p99": 16.8,
+          "over100": 0
+        }
+      },
+      {
+        "width": 2560,
+        "height": 1440,
+        "frames": {
+          "fps": 31.6,
+          "maxMs": 133.4,
+          "p95": 50,
+          "p99": 116.7,
+          "over100": 3
+        }
+      }
+    ],
+    "completed": true
+  },
+  "s13-integration/integration.json": {
+    "gpu": "ANGLE (Intel, Intel(R) Arc(TM) 140T GPU (16GB) (0x00007D51) Direct3D11 vs_5_0 ps_5_0, D3D11-32.0.101.8860)",
+    "preparation": {
+      "state": "ready",
+      "milliseconds": 13015,
+      "details": "초기 지도 · 지도 로딩 안정화\n\n영상\n현재 시야 영상 확인\n지형\n카메라 위치 지형 확인\n건물\n표시 관측"
+    },
+    "arrival": {
+      "state": "ready",
+      "milliseconds": 5506,
+      "details": "도착 지도 · 지도 로딩 안정화\n\n영상\n현재 시야 영상 확인\n지형\n카메라 위치 지형 확인\n건물\n표시 관측"
+    },
+    "arrivalQueues": "0 / 0",
+    "samplePreparation": {
+      "state": "ready",
+      "milliseconds": 8251,
+      "details": "초기 지도 · 지도 로딩 안정화\n\n영상\n현재 시야 영상 확인\n지형\n카메라 위치 지형 확인\n건물\n표시 관측"
+    },
+    "failure": {
+      "state": "failed",
+      "milliseconds": 0,
+      "details": "초기 지도 · 지도 준비 확인 실패\n\n영상\n연결 실패\n지형\n연결 대기\n건물\n연결 대기\n지도 다시 연결"
+    },
+    "recovery": {
+      "state": "partial",
+      "milliseconds": 15002,
+      "details": "초기 지도 · 일부 타일 확인 제한\n\n영상\n현재 시야 영상 확인\n지형\n카메라 위치 지형 확인\n건물\n표시 관측\n\n타일을 계속 확인하고 있습니다. 화면의 지형과 영상을 확인한 뒤 재생할 수 있습니다.\n\n지도 다시 연결\n지도 확인 후 계속"
+    },
+    "failedRequests": 1,
+    "fps": {
+      "oneXHidden": {
+        "fps": 59.1,
+        "maxMs": 33.4,
+        "p95": 16.8,
+        "p99": 33.4,
+        "over100": 0
+      },
+      "oneXVisible": {
+        "fps": 59.2,
+        "maxMs": 33.4,
+        "p95": 16.8,
+        "p99": 33.3,
+        "over100": 0
+      },
+      "twentyXVisible": {
+        "fps": 51.8,
+        "maxMs": 33.9,
+        "p95": 33.4,
+        "p99": 33.6,
+        "over100": 0
+      }
+    },
+    "sizes": [
+      [
+        1920,
+        1080
+      ],
+      [
+        2560,
+        1440
+      ]
+    ]
+  },
+  "s13-endurance-interrupted.json": {
+    "minutes": [
+      {
+        "minute": 1,
+        "seconds": 61.4128000000007,
+        "fps": 59.9,
+        "maxMs": 33.6,
+        "p95": 16.8,
+        "p99": 16.9,
+        "over100": 0,
+        "heapMiB": 95,
+        "queue": "0 / 0",
+        "buildingMemory": "22 MiB"
+      },
+      {
+        "minute": 2,
+        "seconds": 121.517599999998,
+        "fps": 60,
+        "maxMs": 17.2,
+        "p95": 16.8,
+        "p99": 16.9,
+        "over100": 0,
+        "heapMiB": 100,
+        "queue": "0 / 0",
+        "buildingMemory": "22 MiB"
+      },
+      {
+        "minute": 3,
+        "seconds": 181.412699999999,
+        "fps": 57.7,
+        "maxMs": 116.6,
+        "p95": 16.9,
+        "p99": 33.4,
+        "over100": 1,
+        "heapMiB": 117,
+        "queue": "352 / 0",
+        "buildingMemory": "28 MiB"
+      },
+      {
+        "minute": 4,
+        "seconds": 225.179599999998,
+        "fps": 39.5,
+        "maxMs": 1016.8,
+        "p95": 17.1,
+        "p99": 50,
+        "over100": 20,
+        "heapMiB": 133,
+        "queue": "0 / 0",
+        "buildingMemory": "33 MiB"
+      },
+      {
+        "minute": 5,
+        "seconds": 244.542099999994,
+        "fps": 10.5,
+        "maxMs": 1017,
+        "p95": 1000.4,
+        "p99": 1016.8,
+        "over100": 51,
+        "heapMiB": 128,
+        "queue": "0 / 0",
+        "buildingMemory": "33 MiB"
+      },
+      {
+        "minute": 6,
+        "seconds": 304.575699999996,
+        "fps": 59.7,
+        "maxMs": 33.5,
+        "p95": 16.8,
+        "p99": 17,
+        "over100": 0,
+        "heapMiB": 140,
+        "queue": "0 / 0",
+        "buildingMemory": "33 MiB"
+      },
+      {
+        "minute": 7,
+        "seconds": 364.641899999995,
+        "fps": 59.9,
+        "maxMs": 33.4,
+        "p95": 16.8,
+        "p99": 16.9,
+        "over100": 0,
+        "heapMiB": 150,
+        "queue": "0 / 0",
+        "buildingMemory": "33 MiB"
+      },
+      {
+        "minute": 8,
+        "seconds": 424.775399999995,
+        "fps": 60,
+        "maxMs": 17.3,
+        "p95": 16.8,
+        "p99": 16.9,
+        "over100": 0,
+        "heapMiB": 140,
+        "queue": "0 / 0",
+        "buildingMemory": "33 MiB"
+      }
+    ],
+    "runs": [],
+    "errors": {
+      "net::ERR_ABORTED": 5
+    },
+    "contextsLost": 0,
+    "startup": {
+      "domMs": 287.3999999985099,
+      "loadMs": 287.5
+    },
+    "initial": {
+      "state": "ready",
+      "milliseconds": 14252,
+      "details": "초기 지도 · 지도 로딩 안정화\n\n영상\n현재 시야 영상 확인\n지형\n카메라 위치 지형 확인\n건물\n표시 관측"
+    },
+    "startHeapMiB": 92
+  },
+  "s13-repeat-endurance.json": {
+    "minutes": [
+      {
+        "minute": 1,
+        "seconds": 179.9719,
+        "fps": 60,
+        "maxMs": 17,
+        "p95": 16.8,
+        "p99": 16.8,
+        "over100": 0,
+        "heapMiB": 110,
+        "queue": "0 / 0",
+        "buildingMemory": "22 MiB",
+        "browser": {
+          "focused": true,
+          "visibility": "visible",
+          "longTasks": {
+            "count": 0,
+            "longest": 0
+          },
+          "lost": 0
+        }
+      },
+      {
+        "minute": 2,
+        "seconds": 240.1063,
+        "fps": 59.6,
+        "maxMs": 50,
+        "p95": 16.8,
+        "p99": 16.9,
+        "over100": 0,
+        "heapMiB": 120,
+        "queue": "0 / 0",
+        "buildingMemory": "22 MiB",
+        "browser": {
+          "focused": true,
+          "visibility": "visible",
+          "longTasks": {
+            "count": 0,
+            "longest": 0
+          },
+          "lost": 0
+        }
+      },
+      {
+        "minute": 3,
+        "seconds": 300.3225,
+        "fps": 59.2,
+        "maxMs": 66.6,
+        "p95": 16.8,
+        "p99": 33.3,
+        "over100": 0,
+        "heapMiB": 117,
+        "queue": "0 / 0",
+        "buildingMemory": "24 MiB",
+        "browser": {
+          "focused": true,
+          "visibility": "visible",
+          "longTasks": {
+            "count": 1,
+            "longest": 59
+          },
+          "lost": 0
+        }
+      }
+    ],
+    "runs": [],
+    "errors": {
+      "net::ERR_NETWORK_CHANGED": 18,
+      "console error": 18
+    },
+    "contextsLost": 0,
+    "startup": {
+      "domMs": 974.6999999999971,
+      "loadMs": 974.8999999999942
+    },
+    "initial": {
+      "state": "ready",
+      "milliseconds": 14505,
+      "details": "초기 지도 · 지도 로딩 안정화\n\n영상\n현재 시야 영상 확인\n지형\n카메라 위치 지형 확인\n건물\n표시 관측"
+    },
+    "startHeapMiB": 92
+  },
+  "s13-endurance.json": {
+    "minutes": [
+      {
+        "minute": 1,
+        "seconds": 61.3735000000001,
+        "fps": 60,
+        "maxMs": 33.3,
+        "p95": 16.8,
+        "p99": 16.8,
+        "over100": 0,
+        "heapMiB": 105,
+        "queue": "0 / 0",
+        "buildingMemory": "22 MiB"
+      },
+      {
+        "minute": 2,
+        "seconds": 121.4234,
+        "fps": 60,
+        "maxMs": 17.3,
+        "p95": 16.8,
+        "p99": 16.8,
+        "over100": 0,
+        "heapMiB": 112,
+        "queue": "0 / 0",
+        "buildingMemory": "22 MiB"
+      },
+      {
+        "minute": 3,
+        "seconds": 181.5233,
+        "fps": 60,
+        "maxMs": 17.2,
+        "p95": 16.8,
+        "p99": 16.8,
+        "over100": 0,
+        "heapMiB": 118,
+        "queue": "0 / 0",
+        "buildingMemory": "22 MiB"
+      },
+      {
+        "minute": 4,
+        "seconds": 241.5571,
+        "fps": 60,
+        "maxMs": 33.5,
+        "p95": 16.8,
+        "p99": 16.8,
+        "over100": 0,
+        "heapMiB": 109,
+        "queue": "0 / 0",
+        "buildingMemory": "24 MiB"
+      },
+      {
+        "minute": 5,
+        "seconds": 301.59,
+        "fps": 60,
+        "maxMs": 17.3,
+        "p95": 16.8,
+        "p99": 16.8,
+        "over100": 0,
+        "heapMiB": 112,
+        "queue": "0 / 0",
+        "buildingMemory": "24 MiB"
+      },
+      {
+        "minute": 6,
+        "seconds": 361.6566,
+        "fps": 59.9,
+        "maxMs": 33.4,
+        "p95": 16.8,
+        "p99": 16.8,
+        "over100": 0,
+        "heapMiB": 123,
+        "queue": "0 / 0",
+        "buildingMemory": "25 MiB"
+      },
+      {
+        "minute": 7,
+        "seconds": 421.8737,
+        "fps": 60,
+        "maxMs": 33.3,
+        "p95": 16.8,
+        "p99": 16.8,
+        "over100": 0,
+        "heapMiB": 125,
+        "queue": "0 / 0",
+        "buildingMemory": "25 MiB"
+      },
+      {
+        "minute": 8,
+        "seconds": 481.9736,
+        "fps": 60,
+        "maxMs": 33.4,
+        "p95": 16.8,
+        "p99": 16.8,
+        "over100": 0,
+        "heapMiB": 123,
+        "queue": "50 / 0",
+        "buildingMemory": "25 MiB"
+      },
+      {
+        "minute": 9,
+        "seconds": 542.0403,
+        "fps": 60,
+        "maxMs": 33.4,
+        "p95": 16.8,
+        "p99": 16.8,
+        "over100": 0,
+        "heapMiB": 136,
+        "queue": "0 / 0",
+        "buildingMemory": "30 MiB"
+      },
+      {
+        "minute": 10,
+        "seconds": 602.0903,
+        "fps": 59.7,
+        "maxMs": 66.7,
+        "p95": 16.8,
+        "p99": 16.9,
+        "over100": 0,
+        "heapMiB": 134,
+        "queue": "138 / 1",
+        "buildingMemory": "30 MiB"
+      }
+    ],
+    "runs": [
+      {
+        "run": 1,
+        "wallSeconds": 70.344,
+        "frames": {
+          "fps": 53.6,
+          "maxMs": 50,
+          "p95": 33.3,
+          "p99": 33.4,
+          "over100": 0
+        },
+        "postGcMiB": 129,
+        "arrivalState": "ready",
+        "arrivalReadings": "도착 지도 · 지도 로딩 안정화\n\n영상\n현재 시야 영상 확인\n지형\n카메라 위치 지형 확인\n건물\n표시 관측",
+        "arrivalMs": 20508,
+        "arrivalQueue": "0 / 0",
+        "buildingMemory": "40 MiB",
+        "queues": [
+          "6 / 0",
+          "5 / 0",
+          "5 / 0",
+          "2 / 0",
+          "0 / 0",
+          "8 / 0",
+          "0 / 0",
+          "0 / 0",
+          "7 / 0",
+          "4 / 0",
+          "7 / 0",
+          "55 / 0",
+          "4 / 0",
+          "148 / 0",
+          "0 / 0",
+          "217 / 1",
+          "52 / 0",
+          "148 / 0",
+          "5 / 0",
+          "36 / 0",
+          "21 / 0",
+          "18 / 0",
+          "35 / 1",
+          "39 / 0",
+          "85 / 0",
+          "92 / 1",
+          "108 / 1",
+          "114 / 0",
+          "122 / 1",
+          "170 / 0",
+          "150 / 0",
+          "258 / 0",
+          "209 / 0",
+          "389 / 0",
+          "325 / 0",
+          "375 / 0",
+          "230 / 0",
+          "242 / 0",
+          "141 / 0",
+          "101 / 0",
+          "26 / 0",
+          "26 / 0",
+          "26 / 0",
+          "20 / 0",
+          "31 / 0",
+          "46 / 0",
+          "42 / 0",
+          "80 / 0",
+          "82 / 0",
+          "102 / 0",
+          "148 / 0",
+          "221 / 1",
+          "286 / 0",
+          "345 / 0",
+          "376 / 0"
+        ]
+      },
+      {
+        "run": 2,
+        "wallSeconds": 70.291,
+        "frames": {
+          "fps": 54.1,
+          "maxMs": 33.9,
+          "p95": 33.3,
+          "p99": 33.4,
+          "over100": 0
+        },
+        "postGcMiB": 130,
+        "arrivalState": "ready",
+        "arrivalReadings": "도착 지도 · 지도 로딩 안정화\n\n영상\n현재 시야 영상 확인\n지형\n카메라 위치 지형 확인\n건물\n표시 관측",
+        "arrivalMs": 2516,
+        "arrivalQueue": "0 / 0",
+        "buildingMemory": "40 MiB",
+        "queues": [
+          "11 / 0",
+          "368 / 0",
+          "177 / 0",
+          "190 / 0",
+          "73 / 0",
+          "42 / 0",
+          "17 / 0",
+          "13 / 0",
+          "19 / 0",
+          "5 / 0",
+          "6 / 0",
+          "68 / 0",
+          "4 / 0",
+          "175 / 0",
+          "82 / 0",
+          "288 / 0",
+          "197 / 0",
+          "271 / 0",
+          "185 / 0",
+          "177 / 0",
+          "134 / 0",
+          "107 / 0",
+          "89 / 0",
+          "83 / 0",
+          "112 / 0",
+          "115 / 0",
+          "113 / 0",
+          "104 / 0",
+          "91 / 0",
+          "128 / 0",
+          "129 / 0",
+          "129 / 0",
+          "221 / 0",
+          "180 / 0",
+          "353 / 0",
+          "335 / 0",
+          "297 / 0",
+          "276 / 0",
+          "208 / 0",
+          "172 / 0",
+          "93 / 0",
+          "65 / 0",
+          "48 / 0",
+          "31 / 0",
+          "17 / 0",
+          "12 / 0",
+          "18 / 0",
+          "70 / 0",
+          "41 / 0",
+          "171 / 0",
+          "99 / 0",
+          "300 / 0",
+          "251 / 0",
+          "376 / 0",
+          "319 / 0"
+        ]
+      },
+      {
+        "run": 3,
+        "wallSeconds": 70.153,
+        "frames": {
+          "fps": 53.2,
+          "maxMs": 33.7,
+          "p95": 33.4,
+          "p99": 33.4,
+          "over100": 0
+        },
+        "postGcMiB": 132,
+        "arrivalState": "ready",
+        "arrivalReadings": "도착 지도 · 지도 로딩 안정화\n\n영상\n현재 시야 영상 확인\n지형\n카메라 위치 지형 확인\n건물\n표시 관측",
+        "arrivalMs": 2505,
+        "arrivalQueue": "0 / 0",
+        "buildingMemory": "40 MiB",
+        "queues": [
+          "45 / 0",
+          "321 / 0",
+          "207 / 0",
+          "199 / 0",
+          "0 / 0",
+          "9 / 0",
+          "2 / 0",
+          "0 / 0",
+          "13 / 0",
+          "15 / 0",
+          "5 / 0",
+          "101 / 0",
+          "2 / 0",
+          "158 / 0",
+          "26 / 0",
+          "242 / 0",
+          "76 / 0",
+          "128 / 0",
+          "3 / 0",
+          "29 / 0",
+          "16 / 0",
+          "17 / 0",
+          "29 / 0",
+          "10 / 0",
+          "23 / 0",
+          "2 / 0",
+          "4 / 0",
+          "14 / 0",
+          "0 / 0",
+          "29 / 0",
+          "13 / 0",
+          "106 / 0",
+          "12 / 0",
+          "211 / 0",
+          "98 / 0",
+          "252 / 0",
+          "132 / 0",
+          "215 / 0",
+          "102 / 0",
+          "16 / 0",
+          "16 / 0",
+          "52 / 0",
+          "4 / 0",
+          "7 / 0",
+          "20 / 0",
+          "4 / 0",
+          "10 / 0",
+          "9 / 0",
+          "4 / 0",
+          "34 / 0",
+          "11 / 0",
+          "108 / 0",
+          "2 / 0",
+          "159 / 0",
+          "68 / 0"
+        ]
+      }
+    ],
+    "errors": {
+      "net::ERR_ABORTED": 2
+    },
+    "contextsLost": 0,
+    "startup": {
+      "domMs": 275,
+      "loadMs": 275.0999999999767
+    },
+    "initial": {
+      "state": "partial",
+      "milliseconds": 15003,
+      "details": "초기 지도 · 일부 타일 확인 제한\n\n영상\n현재 시야 영상 확인\n지형\n카메라 위치 지형 확인\n건물\n표시 관측\n\n타일을 계속 확인하고 있습니다. 화면의 지형과 영상을 확인한 뒤 재생할 수 있습니다.\n\n지도 다시 연결\n지도 확인 후 계속"
+    },
+    "startHeapMiB": 92,
+    "tenMinutesOnTimeline": true,
+    "completed": true
+  }
+}

@@ -95,10 +95,14 @@ describe('route overview', () => {
 })
 
 const connected = { imagery: 'ready', terrain: 'ready', buildings: 'ready' } as const
-const tiles: SceneTileEvidence = { observedAt: 2000, aerialObserved: true, terrainAtCamera: true, globeSettled: true,
+const tiles: SceneTileEvidence = { observedAt: 2000, aerialObserved: true, aerialInView: true, terrainAtCamera: true, globeSettled: true,
   buildingsSettled: true, buildingsVisible: false }
 
 describe('scene preparation', () => {
+  it('keeps a previous imagery response partial until the current ground view has imagery and settles', () => {
+    expect(mapPreparation(connected, { ...tiles, aerialInView: false }, true, 2, mapWaitMs).state).toBe('partial')
+    expect(mapPreparation(connected, { ...tiles, globeSettled: false }, true, 2, mapWaitMs).state).toBe('partial')
+  })
   it('continues sampling after timeout and publishes late readiness once for the same camera', () => {
     vi.useFakeTimers()
     try {
