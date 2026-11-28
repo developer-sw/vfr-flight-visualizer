@@ -193,7 +193,7 @@ export function PilotApp() {
     [layers.imagery, layers.terrain].every((s) => s === 'ready' || s === 'tile-error')
   const message = fatal || planError || (!token && '실제 지도 재생에는 Cesium ion 토큰이 필요합니다.') ||
     (altitude?.reference === 'AMSL' && geoidError && 'EGM96 격자 오류 · AMSL 카메라 적용 보류') || reading?.message
-  const data = (name: string, value: string) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>
+  const data = (name: string, value: string) => <div key={name}><dt>{name}</dt><dd title={value}>{value}</dd></div>
   const canSeek = !explore && loaded === plan
   function jump(direction: 'previous' | 'next') {
     const index = progress?.[direction]
@@ -318,118 +318,120 @@ export function PilotApp() {
         }}>{presenting ? '일반 재생' : '발표 모드'}</button>
       </nav>
     </header>
-    {showHud && <section className="pilot-hud" aria-label="비행 정보">
-      <div className="pilot-hud-main"><div className="pilot-summary">
-        <h2>{planTitle || '비행계획 준비 중'}</h2>
-        <dl className="pilot-plan-facts">
-          {data('계획 고도', presentationAltitude(altitude))}
-          {data('현재 지점', current?.name ?? '—')}
-          {data('구간 명칭', segmentTitle)}
-          {data('계획 속도', speed ? `${speed.value} ${speed.unit}` : '미제공')}
+    <div className="pilot-workspace">
+      {showHud && <section className="pilot-hud" aria-label="비행 정보">
+        <div className="pilot-hud-main"><div className="pilot-summary">
+          <h2 title={planTitle}>{planTitle || '비행계획 준비 중'}</h2>
+          <dl className="pilot-plan-facts">
+            {data('계획 고도', presentationAltitude(altitude))}
+            {data('현재 지점', current?.name ?? '—')}
+            {data('구간 명칭', segmentTitle)}
+            {data('계획 속도', speed ? `${speed.value} ${speed.unit}` : '미제공')}
+          </dl>
+        </div>{showMinimap && guide && snap && <RouteMiniMap guide={guide}
+          position={snap.position} cameraPosition={explore ? camera : undefined}
+          heading={reading?.applied || explore ? camera?.heading : undefined}
+          elapsed={elapsed} current={progress?.current ?? -1} next={progress?.next ?? null} />}</div>
+        <dl className="pilot-next">
+          {data('다음 체크포인트', next?.name ?? '—')}
+          {data('도달·통과 / 전체', progress ? progress.passedCount + ' / ' + (progress.last - progress.first + 1) : '—')}
         </dl>
-      </div>{showMinimap && guide && snap && <RouteMiniMap guide={guide}
-        position={snap.position} cameraPosition={explore ? camera : undefined}
-        heading={reading?.applied || explore ? camera?.heading : undefined}
-        elapsed={elapsed} current={progress?.current ?? -1} next={progress?.next ?? null} />}</div>
-      <dl className="pilot-next">
-        {data('다음 체크포인트', next?.name ?? '—')}
-        {data('도달·통과 / 전체', progress ? progress.passedCount + ' / ' + (progress.last - progress.first + 1) : '—')}
-      </dl>
-    </section>}
-    {initialMap && (!mapReady || (showHud && !presenting && state === 'ready' && !arrivalMap)) &&
-      <MapPreparationNotice preparation={initialMap} arrival={false}
-        retry={token && !mapReady && initialMap.state !== 'loading' ? retryMap : undefined}
-        proceed={initialMap.state === 'partial' && !mapReady ? () => setAcceptedMap(viewKey) : undefined} />}
-    {arrivalMap && showHud && <MapPreparationNotice preparation={arrivalMap} arrival />}
-    {(message || (requested === customPlanId && !applied.plan)) &&
-      <p className="pilot-error" role="alert">{message || applied.error || '적용된 사용자 계획이 없어 가상 샘플을 표시합니다.'}</p>}
+      </section>}
+      {initialMap && (!mapReady || (showHud && !presenting && state === 'ready' && !arrivalMap)) &&
+        <MapPreparationNotice preparation={initialMap} arrival={false}
+          retry={token && !mapReady && initialMap.state !== 'loading' ? retryMap : undefined}
+          proceed={initialMap.state === 'partial' && !mapReady ? () => setAcceptedMap(viewKey) : undefined} />}
+      {arrivalMap && showHud && <MapPreparationNotice preparation={arrivalMap} arrival />}
+      {(message || (requested === customPlanId && !applied.plan)) &&
+        <p className="pilot-error" role="alert">{message || applied.error || '적용된 사용자 계획이 없어 가상 샘플을 표시합니다.'}</p>}
 
-    {!presenting && panel && <aside className="pilot-panel" aria-label={panel === 'settings' ? '재생 설정' : '개발자 진단'}>
-      <div className="pilot-panel-heading"><h2>{panel === 'settings' ? '재생 설정' : '개발자 진단'}</h2>
-        <button aria-label="패널 닫기" onClick={() => setPanel(null)}>×</button></div>
-      {panel === 'settings' ? <>
-      <label>그래픽 품질 <select value={quality} onChange={e => {
-        const next = parseQuality(e.target.value)
-        activeRenderer?.setQuality(next)
-        setQuality(next)
-        try { localStorage.setItem(qualityKey, next) } catch { /* Available for this session. */ }
-        if (state === 'ready' && elapsed === 0) setViewRevision(value => value + 1)
-        if (atArrival) setArrivalRevision(value => value + 1)
-      }}>
-        {(Object.keys(profiles) as GraphicsQuality[]).map(id => <option key={id} value={id}>{profiles[id].label}</option>)}
-      </select></label>
-      <label>가상 계획 <select value={plan} onChange={(e) => {
-        session.current?.pause()
-        if (explore) {
-          session.current?.explore(false)
-          setExplore(false)
-        }
-        setGuide(null)
-        setViewRevision(value => value + 1)
-        setPlanError('')
-        setLoaded('')
-        const next = e.target.value
-          if (next === customPlanId || plan === customPlanId) {
-            const settings = next === customPlanId ? customPlan.current?.playbackSettings.presentation : undefined
-            setPresentation(settings ?? defaultPresentation)
-            session.current?.configure(settings ?? defaultPresentation)
+      {!presenting && panel && <aside className="pilot-panel" aria-label={panel === 'settings' ? '재생 설정' : '개발자 진단'}>
+        <div className="pilot-panel-heading"><h2>{panel === 'settings' ? '재생 설정' : '개발자 진단'}</h2>
+          <button aria-label="패널 닫기" onClick={() => setPanel(null)}>×</button></div>
+        {panel === 'settings' ? <>
+        <label>그래픽 품질 <select value={quality} onChange={e => {
+          const next = parseQuality(e.target.value)
+          activeRenderer?.setQuality(next)
+          setQuality(next)
+          try { localStorage.setItem(qualityKey, next) } catch { /* Available for this session. */ }
+          if (state === 'ready' && elapsed === 0) setViewRevision(value => value + 1)
+          if (atArrival) setArrivalRevision(value => value + 1)
+        }}>
+          {(Object.keys(profiles) as GraphicsQuality[]).map(id => <option key={id} value={id}>{profiles[id].label}</option>)}
+        </select></label>
+        <label>가상 계획 <select value={plan} onChange={(e) => {
+          session.current?.pause()
+          if (explore) {
+            session.current?.explore(false)
+            setExplore(false)
           }
-        setSettingsNotice('')
-        setPlan(next)
-      }}>
-        {samples.map(sample => <option key={sample.id} value={sample.id}>{sample.label}</option>)}
-        {applied.plan && <option value={customPlanId}>{applied.plan.name} · 사용자 계획</option>}
-      </select></label>
-      <div className="pilot-buttons">
-        <select aria-label="재생 구간" value={leg} onChange={(e) => setLeg(e.target.value)}>
-          {legIds.map((id, index) => {
-            const range = guide?.legs.get(id)
-            return <option key={id} value={id}>{guide && range && plan === customPlanId
-              ? (index + 1) + '. ' + guide.visits[range.first].waypoint.name + ' → ' + guide.visits[range.last].waypoint.name
-              : id}</option>
-          })}
-        </select>
-        <button disabled={!leg || !ready}
-          onClick={() => session.current?.playLeg(leg)}>구간 재생</button>
-      </div>
-      <CheckpointControls guide={guide} progress={progress} mode={checkpointMode} onMode={mode => {
-        setCheckpointMode(mode)
-        saveCustomSettings({ checkpointMode: mode, showCheckpointLabels: mode !== 'hidden' })
-      }} />
-      {settingsNotice && <p role="status">{settingsNotice}</p>}
-      <PresentationControls presentation={presentation} onChange={updatePresentation}
-        disabled={state === 'playing' || state === 'paused'} />
-      <div className="pilot-buttons"><button aria-pressed={explore} onClick={() => {
-        session.current?.explore(!explore)
-        setExplore(!explore)
-      }}>{explore ? '조종사 시점' : '지도 탐색'}</button></div>
-      <p className="metadata">Space 재생·일시정지 · R 초기화 · F 전체화면 · H 정보·창틀 · ← → 지점 이동</p>
-      <nav className="renderer-nav"><a href="./">Cesium 테스트</a></nav>
-      </> : <>
-      <dl className="camera-reading">
-        {data('현재 구간', plan === customPlanId && currentLegIndex >= 0 ? '구간 ' + (currentLegIndex + 1) : currentLeg ?? '—')}
-        {data('계획 고도 (m)', altitude ? altitude.value.toFixed(1) + ' m ' + altitude.reference : '—')}
-        {data('카메라 위도·경도', camera ? camera.latitude.toFixed(6) + ', ' + camera.longitude.toFixed(6) : '—')}
-        {data('카메라 타원체 높이', camera ? camera.ellipsoidMeters.toFixed(1) + ' m' : '—')}
-        {data('지형 타원체 높이', reading?.ground === undefined ? '—' : reading.ground.toFixed(1) + ' m')}
-        {data('방위 / 피치', camera ? camera.heading.toFixed(1) + '° / ' + camera.pitch.toFixed(1) + '°' : '—')}
-      </dl>
-      {altitude?.reference === 'AMSL' && <p className="metadata">AMSL의 타원체 높이 변환에는 EGM96 근사값을 사용합니다.</p>}
-      <dl className="camera-reading">
-        {(Object.keys(layers) as LayerId[]).map((id) => data(layerLabels[id], labels[layers[id]]))}
-        {data('건물 타일 관측', buildingsSeen ? '렌더링 확인' : '대기')}
-        {data('FPS', String(metrics.fps ?? '—'))}
-        {data('프레임 P95 / P99', metrics.framePercentiles ?? '—')}
-        {data('화면 → 렌더링 해상도', metrics.canvasSize ?? '—')}
-        {data('영상 타일 · 공급자 최대 단계', metrics.imageryDetail ?? '—')}
-        {data('건물 타일 메모리', metrics.buildingMiB === undefined ? '—' : metrics.buildingMiB + ' MiB')}
-        {data('최장 프레임 / 100 ms 이상', (metrics.worstFrameMs ?? '—') + ' ms / ' + (metrics.over100ms ?? '—'))}
-        {data('지형·영상 / 건물 대기', (metrics.globeTiles ?? '—') + ' / ' + (metrics.buildingTiles ?? '—'))}
-      </dl>
-      {token && (fatal || Object.values(layers).some(s => s === 'error' || s === 'tile-error')) &&
-        (mapReady || !initialMap) && <button onClick={retryMap}>지도 다시 연결</button>}
-      </>}
-    </aside>}
+          setGuide(null)
+          setViewRevision(value => value + 1)
+          setPlanError('')
+          setLoaded('')
+          const next = e.target.value
+            if (next === customPlanId || plan === customPlanId) {
+              const settings = next === customPlanId ? customPlan.current?.playbackSettings.presentation : undefined
+              setPresentation(settings ?? defaultPresentation)
+              session.current?.configure(settings ?? defaultPresentation)
+            }
+          setSettingsNotice('')
+          setPlan(next)
+        }}>
+          {samples.map(sample => <option key={sample.id} value={sample.id}>{sample.label}</option>)}
+          {applied.plan && <option value={customPlanId}>{applied.plan.name} · 사용자 계획</option>}
+        </select></label>
+        <div className="pilot-buttons">
+          <select aria-label="재생 구간" value={leg} onChange={(e) => setLeg(e.target.value)}>
+            {legIds.map((id, index) => {
+              const range = guide?.legs.get(id)
+              return <option key={id} value={id}>{guide && range && plan === customPlanId
+                ? (index + 1) + '. ' + guide.visits[range.first].waypoint.name + ' → ' + guide.visits[range.last].waypoint.name
+                : id}</option>
+            })}
+          </select>
+          <button disabled={!leg || !ready}
+            onClick={() => session.current?.playLeg(leg)}>구간 재생</button>
+        </div>
+        <CheckpointControls guide={guide} progress={progress} mode={checkpointMode} onMode={mode => {
+          setCheckpointMode(mode)
+          saveCustomSettings({ checkpointMode: mode, showCheckpointLabels: mode !== 'hidden' })
+        }} />
+        {settingsNotice && <p role="status">{settingsNotice}</p>}
+        <PresentationControls presentation={presentation} onChange={updatePresentation}
+          disabled={state === 'playing' || state === 'paused'} />
+        <div className="pilot-buttons"><button aria-pressed={explore} onClick={() => {
+          session.current?.explore(!explore)
+          setExplore(!explore)
+        }}>{explore ? '조종사 시점' : '지도 탐색'}</button></div>
+        <p className="metadata">Space 재생·일시정지 · R 초기화 · F 전체화면 · H 정보·창틀 · ← → 지점 이동</p>
+        <nav className="renderer-nav"><a href="./">Cesium 테스트</a></nav>
+        </> : <>
+        <dl className="camera-reading">
+          {data('현재 구간', plan === customPlanId && currentLegIndex >= 0 ? '구간 ' + (currentLegIndex + 1) : currentLeg ?? '—')}
+          {data('계획 고도 (m)', altitude ? altitude.value.toFixed(1) + ' m ' + altitude.reference : '—')}
+          {data('카메라 위도·경도', camera ? camera.latitude.toFixed(6) + ', ' + camera.longitude.toFixed(6) : '—')}
+          {data('카메라 타원체 높이', camera ? camera.ellipsoidMeters.toFixed(1) + ' m' : '—')}
+          {data('지형 타원체 높이', reading?.ground === undefined ? '—' : reading.ground.toFixed(1) + ' m')}
+          {data('방위 / 피치', camera ? camera.heading.toFixed(1) + '° / ' + camera.pitch.toFixed(1) + '°' : '—')}
+        </dl>
+        {altitude?.reference === 'AMSL' && <p className="metadata">AMSL의 타원체 높이 변환에는 EGM96 근사값을 사용합니다.</p>}
+        <dl className="camera-reading">
+          {(Object.keys(layers) as LayerId[]).map((id) => data(layerLabels[id], labels[layers[id]]))}
+          {data('건물 타일 관측', buildingsSeen ? '렌더링 확인' : '대기')}
+          {data('FPS', String(metrics.fps ?? '—'))}
+          {data('프레임 P95 / P99', metrics.framePercentiles ?? '—')}
+          {data('화면 → 렌더링 해상도', metrics.canvasSize ?? '—')}
+          {data('영상 타일 · 공급자 최대 단계', metrics.imageryDetail ?? '—')}
+          {data('건물 타일 메모리', metrics.buildingMiB === undefined ? '—' : metrics.buildingMiB + ' MiB')}
+          {data('최장 프레임 / 100 ms 이상', (metrics.worstFrameMs ?? '—') + ' ms / ' + (metrics.over100ms ?? '—'))}
+          {data('지형·영상 / 건물 대기', (metrics.globeTiles ?? '—') + ' / ' + (metrics.buildingTiles ?? '—'))}
+        </dl>
+        {token && (fatal || Object.values(layers).some(s => s === 'error' || s === 'tile-error')) &&
+          (mapReady || !initialMap) && <button onClick={retryMap}>지도 다시 연결</button>}
+        </>}
+      </aside>}
+    </div>
     <footer className="pilot-console" aria-label="재생 제어">
       <dl className="pilot-console-status">
         {data('시각적 단계', reading ? phases[reading.phase] : '—')}

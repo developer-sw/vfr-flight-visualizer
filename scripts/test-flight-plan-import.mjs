@@ -9,7 +9,8 @@ import { permitPlayback, verifyIntegration } from './test-pilot-integration.mjs'
 
 const host = new URL(process.argv[2] ?? 'http://localhost:4173')
 const s14 = process.argv.includes('--s14')
-const output = s14 ? 'test-results/s14-integration' : process.argv.includes('--s13') ? 'test-results/s13-integration' : 'test-results'
+const outputRoot = process.argv.includes('--responsive') ? 'test-results/s14-r' : 'test-results'
+const output = s14 ? outputRoot + '/s14-integration' : process.argv.includes('--s13') ? outputRoot + '/s13-integration' : outputRoot
 const browser = await chromium.launch({ channel: 'chrome', headless: false })
 try {
   const viewport = { width: 1920, height: 1080 }

@@ -4,7 +4,7 @@ import { R22Panel } from './R22Panel'
 
 /** Original right-seat illustration with a clear forward window. */
 export const CockpitFrame = memo(function CockpitFrame() {
-  return <svg className="cockpit-frame" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice"
+  return <svg className="cockpit-frame" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax meet"
     aria-hidden="true" focusable="false">
     <defs>
       <linearGradient id="r22-roof-fabric" x2=".19" y2="1">
@@ -45,6 +45,9 @@ export const CockpitFrame = memo(function CockpitFrame() {
       </linearGradient>
     </defs>
 
+    {/* Continue the shell outside the design rectangle on tall and ultrawide canvases. */}
+    <path d="M-10000 -10000H11600V0H-10000Z" fill="#564e45" />
+    <path d="M-10000 746H0V920H-10000ZM1600 715H11600V920H1600Z" fill="#303432" />
     <path d={cabin.column} fill="none" stroke="#1b1e1e" strokeWidth="10" />
     <path d={cabin.column} fill="none" stroke="#57564f" strokeWidth="4" />
     <path d={cabin.roof} fill="url(#r22-roof-fabric)" stroke="#2b2b27" strokeWidth="3" />
