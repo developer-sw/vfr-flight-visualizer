@@ -10,8 +10,8 @@ const variant = process.argv[2] ?? 'balanced'
 assert.ok(['before', 'performance', 'balanced', 'quality'].includes(variant))
 const suite = process.argv[3] ?? 'all'
 const stationId = process.argv[4]
-assert.ok(['all', 'playback', 'preferences', 'stations', 'ground'].includes(suite))
-const prefix = 'test-results/s13-' + variant + '-' + suite + (stationId ? '-' + stationId : '')
+assert.ok(['all', 'playback', 'preferences', 'stations', 'ground', 'sky', 'pacing'].includes(suite))
+const prefix = 'test-results/' + (['sky', 'pacing'].includes(suite) ? 's14-' : 's13-') + variant + '-' + suite + (stationId ? '-' + stationId : '')
 const viewport = { width: 1920, height: 1080 }
 const base = 'http://localhost:4173/?mode=pilot&plan='
 const browser = await chromium.launch({ channel: 'chrome', headless: false })
@@ -160,6 +160,46 @@ try {
   await mkdir('test-results', { recursive: true })
   const { gpu } = await (await browser.newBrowserCDPSession()).send('SystemInfo.getInfo')
   result.renderer = gpu.auxAttributes?.glRenderer
+  if (suite === 'pacing') {
+    const ctx = await context()
+    const page = await ctx.newPage()
+    await page.bringToFront()
+    await page.setContent('<title>S14 프레임 측정</title><h1>Chrome 프레임 간격 측정 중</h1><p>기준 화면을 측정한 뒤 가상 계획의 실제 지도로 자동 전환합니다.</p>' +
+      '<button>전체화면</button><div style="background:teal;width:60px;height:60px"></div>')
+    await page.locator('button').evaluate(b => { b.onclick = () => document.documentElement.requestFullscreen() })
+    await enterFullscreen(page)
+    await page.locator('div').evaluate(box => {
+      function move(now) {
+        box.style.transform = 'translateX(' + (now / 5 % 500) + 'px)'
+        window.requestAnimationFrame(move)
+      }
+      window.requestAnimationFrame(move)
+    })
+    result.control = await measureFrames(page, 10000)
+    const glAvailable = await page.evaluate(() => {
+      const canvas = document.createElement('canvas')
+      canvas.width = 1920
+      canvas.height = 1080
+      document.body.append(canvas)
+      const gl = canvas.getContext('webgl2')
+      if (!gl) return false
+      function draw(now) {
+        gl.clearColor(0, 0.35, 0.4 + Math.sin(now / 1000) * 0.1, 1)
+        gl.clear(gl.COLOR_BUFFER_BIT)
+        window.requestAnimationFrame(draw)
+      }
+      window.requestAnimationFrame(draw)
+      return true
+    })
+    if (glAvailable) result.webglControl = await measureFrames(page, 10000)
+    observe(page)
+    await page.goto(base + 'synthetic-lakefront')
+    await ready(page, 'sample')
+    await enterFullscreen(page)
+    await button(page, '재생').click()
+    result.live = await measureFrames(page, 10000)
+    await ctx.close()
+  }
   if (suite === 'preferences') await checkPreferences()
   if (suite === 'all' || suite === 'playback') {
     for (let i = 0; i < (['before', 'balanced'].includes(variant) ? 3 : 1); i++) {
@@ -174,10 +214,10 @@ try {
       await ctx.close()
     }
   }
-  if (suite === 'all' || suite === 'stations' || suite === 'ground') {
+  if (['all', 'stations', 'ground', 'sky'].includes(suite)) {
     const template = JSON.parse(await readFile('public/samples/synthetic-lakefront.json', 'utf8'))
     // The baseline terrain observation at this test site was 25.4 m ellipsoid.
-    const viewpoints = suite === 'ground' ? [['ground', 36.594474, 126.295798, 27.9]] : stations
+    const viewpoints = ['ground', 'sky'].includes(suite) ? [['ground', 36.594474, 126.295798, 27.9]] : stations
     for (const [id, lat, lon, meters] of viewpoints) {
       if (stationId && stationId !== id) continue
       const ctx = await context()
@@ -189,11 +229,46 @@ try {
       plan.legs = [{ ...plan.legs[0], toWaypointId: plan.waypoints[1].id, altitudeReference: 'ELLIPSOID',
         startAltitude: { value: meters, unit: 'm' }, endAltitude: { value: meters, unit: 'm' } }]
       await ctx.addInitScript(p => sessionStorage.setItem('vfr-applied-plan-v1', JSON.stringify(p)), plan)
+      if (suite === 'sky') await ctx.addInitScript(() => {
+        document.addEventListener('webglcontextlost', () => {
+          sessionStorage.setItem('sky-context-loss', String(Number(sessionStorage.getItem('sky-context-loss')) + 1))
+        }, true)
+      })
       const page = await ctx.newPage()
       observe(page)
       await page.goto(base + 'custom', { waitUntil: 'domcontentloaded' })
+      if (suite === 'sky') {
+        await page.locator('.cesium-host canvas').waitFor({ state: 'attached' })
+        const region = page.getByRole('region', { name: '초기 지도 준비' })
+        result.initialState = await region.count() ? await region.getAttribute('data-map-state') : 'before-notice'
+        await page.screenshot({ path: prefix + '-initial.png' })
+      }
       await ready(page, id)
       await capture(page, id)
+      if (suite === 'sky') {
+        const canvas = await page.locator('.cesium-host canvas').elementHandle()
+        for (const preset of ['quality', 'performance', 'balanced']) {
+          await button(page, '설정').click()
+          await page.getByLabel('그래픽 품질').selectOption(preset)
+          await button(page, '패널 닫기').click()
+          await ready(page, preset)
+          await capture(page, preset)
+        }
+        assert.ok(await canvas.evaluate(c => c === document.querySelector('.cesium-host canvas')))
+        await button(page, '재생').click()
+        await button(page, '초기화').click()
+        await capture(page, 'reset')
+        const endpoint = 'https://api.cesium.com/v1/assets/2/endpoint*'
+        await page.route(endpoint, route => route.fulfill({ status: 503, body: '{}' }))
+        await page.reload({ waitUntil: 'domcontentloaded' })
+        await page.locator('[data-map-state="failed"]').waitFor()
+        await page.unroute(endpoint)
+        await button(page, '지도 다시 연결').click()
+        await ready(page, 'retry')
+        await capture(page, 'retry')
+        result.contextsLost = await page.evaluate(() => Number(sessionStorage.getItem('sky-context-loss')))
+        assert.equal(result.contextsLost, 0)
+      }
       await ctx.close()
     }
   }

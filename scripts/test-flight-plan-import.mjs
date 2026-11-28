@@ -8,7 +8,8 @@ import { chromium } from 'playwright-core'
 import { permitPlayback, verifyIntegration } from './test-pilot-integration.mjs'
 
 const host = new URL(process.argv[2] ?? 'http://localhost:4173')
-const output = process.argv.includes('--s13') ? 'test-results/s13-integration' : 'test-results'
+const s14 = process.argv.includes('--s14')
+const output = s14 ? 'test-results/s14-integration' : process.argv.includes('--s13') ? 'test-results/s13-integration' : 'test-results'
 const browser = await chromium.launch({ channel: 'chrome', headless: false })
 try {
   const viewport = { width: 1920, height: 1080 }
@@ -47,6 +48,13 @@ try {
   await input('이륙 헤딩 (°)').fill('359')
   await input('착륙 방향').selectOption('manual')
   await input('착륙 헤딩 (°)').fill('270')
+  if (s14) {
+    await page.getByLabel('체크포인트 기본 표시').selectOption('focus')
+    await input('이륙 연출').check()
+    await input('착륙 연출').check()
+    await page.getByLabel('이륙 길이').selectOption('2')
+    await page.getByLabel('착륙 길이').selectOption('2')
+  }
   const before = await save()
   await kml()
   await preview.waitFor()
@@ -87,6 +95,12 @@ try {
   await group('구간', 1).getByLabel('계획 소요시간', { exact: true }).fill('0.75')
   const saved = await save()
   const plan = JSON.parse(saved)
+  if (s14) {
+    assert.equal(plan.playbackSettings.checkpointMode, 'focus')
+    assert.deepEqual(plan.playbackSettings.presentation, {
+      departure: true, arrival: true, departureSeconds: 2, arrivalSeconds: 2, groundAglMeters: 2.5,
+    })
+  }
   assert.equal(plan.importRecords.find(r => r.section === 'legs[0]').fields.durationMin, 0.5)
   assert.deepEqual(plan.legs[0].plannedDuration, { unit: 'min', value: 0.75 })
   assert.equal(plan.waypoints.length, 4)
@@ -105,6 +119,12 @@ try {
   const field = (name, value) => page.getByText(name, { exact: true }).locator('..').locator('dd').filter({ hasText: value })
   await field('현재 지점', '가상 출발').waitFor()
   await button('설정').click()
+  if (s14) {
+    assert.equal(await page.getByLabel('이륙 연출').isChecked(), true)
+    assert.equal(await page.getByLabel('착륙 길이').inputValue(), '2')
+    assert.equal(await page.getByLabel('지도 지점').inputValue(), 'focus')
+    await page.getByLabel('지도 지점').selectOption('major')
+  }
   await page.getByLabel('이륙 연출').check()
   await page.getByLabel('착륙 연출').check()
   await page.getByLabel('이륙 길이').selectOption('2')
@@ -118,19 +138,28 @@ try {
   await rate.selectOption('10')
   const preparation = await permitPlayback(page)
   await button('발표 모드').click()
+  if (s14) await screenshot('departure')
   await button('재생').click()
   await field('현재 지점', '가상 중앙').waitFor({ timeout: 25000 })
   await screenshot('playback')
   await field('상태', '완료').waitFor({ timeout: 20000 })
   await field('현재 지점', '가상 도착').waitFor()
   await field('시각적 단계', '도착 지상').waitFor()
+  if (s14) await screenshot('arrival')
   await button('일반 재생').click()
   await button('진단').click()
   await field('방위 / 피치', '270.0°').waitFor()
   const integration = process.argv.includes('--integration') &&
     await verifyIntegration({ page, browser, host, plan, preparation, output })
+  if (s14) {
+    await page.goto(new URL('/?mode=editor', host).href)
+    assert.equal(await page.getByLabel('체크포인트 기본 표시').inputValue(), 'major')
+    const after = JSON.parse(await save())
+    assert.deepEqual(after.playbackSettings.presentation, plan.playbackSettings.presentation)
+    assert.deepEqual(after.importRecords, plan.importRecords)
+  }
   assert.deepEqual(errors, [])
-  if (integration && process.argv.includes('--s13')) {
+  if (integration && (s14 || process.argv.includes('--s13'))) {
     await writeFile(output + '/integration.json', JSON.stringify(integration, null, 2))
   }
   console.log(JSON.stringify({ chrome: browser.version(), editorLoad, viewport, points: plan.waypoints.length, legs: plan.legs.length,

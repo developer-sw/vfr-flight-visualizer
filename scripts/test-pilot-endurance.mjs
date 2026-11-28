@@ -7,15 +7,23 @@ import { chromium } from 'playwright-core'
 import { enterFullscreen, measureFrames, permitPlayback } from './test-pilot-integration.mjs'
 
 const host = process.argv[2] ?? 'http://localhost:4173'
-const repeat = process.argv[3] === 's13-repeat'
-const s13 = repeat || process.argv[3] === 's13'
-const prefix = 'test-results/' + (repeat ? 's13-repeat' : s13 ? 's13' : 's11')
+const suite = process.argv[3] ?? 's11'
+assert.ok(['s11', 's13', 's13-repeat', 's14', 's14-focused', 's14-route'].includes(suite))
+const repeat = suite === 's13-repeat'
+const routeOnly = suite === 's14-route'
+const focused = routeOnly || suite === 's14-focused'
+const s14 = focused || suite === 's14'
+const recordTiles = suite !== 's11'
+const prefix = 'test-results/' + suite
 const plan = JSON.parse(await readFile('public/samples/synthetic-inland.json', 'utf8'))
 const template = plan.legs[0]
 plan.name = 'S11 가상 호숫가 순환 계획'
 plan.id = 'endurance'
-plan.waypoints = Array.from({ length: 31 }, (_, i) => ({
-  id: 'p' + i, name: '가상 지점 ' + (i + 1), type: i === 0 ? 'departure' : i === 30 ? 'destination' : 'checkpoint',
+const visits = s14 ? 34 : 31
+if (s14) plan.name = '가상 호숫가 장시간 재생 검증'
+plan.waypoints = Array.from({ length: visits }, (_, i) => ({
+  id: 'p' + i, name: (s14 && i % 3 === 1 ? '가상 호숫가 산책로 북쪽 전망대 ' : '가상 지점 ') + (i + 1),
+  type: i === 0 ? 'departure' : i === visits - 1 ? 'destination' : 'checkpoint',
   latitude: 41.87 + i * 0.00048, longitude: -87.623 + Math.sin(i / 3) * 0.003, source: plan.source,
 }))
 plan.legs = plan.waypoints.slice(1).map((p, i) => ({ ...template, id: 'leg' + i, fromWaypointId: 'p' + i,
@@ -25,7 +33,7 @@ const save = () => writeFile(prefix + '-endurance.json', JSON.stringify(result, 
 const browser = await chromium.launch({ channel: 'chrome', headless: false })
 try {
   await mkdir('test-results', { recursive: true })
-  const screen = { width: 2560, height: 1440 }
+  const screen = focused ? { width: 1920, height: 1080 } : { width: 2560, height: 1440 }
   const page = await browser.newPage({ viewport: screen, screen, deviceScaleFactor: 1 })
   await page.addInitScript(plan => {
     sessionStorage.setItem('vfr-applied-plan-v1', JSON.stringify(plan))
@@ -51,15 +59,24 @@ try {
     return { domMs: nav.domContentLoadedEventEnd, loadMs: nav.loadEventEnd }
   })
   await enterFullscreen(page)
-  await page.waitForFunction(() => document.querySelector('.cesium-host canvas')?.width === 2560)
+  if (focused) {
+    await page.bringToFront()
+    result.wakeLock = await page.evaluate(async () => {
+      try {
+        window.testWakeLock = await window.navigator.wakeLock.request('screen')
+        return !window.testWakeLock.released
+      } catch { return false }
+    })
+  }
+  await page.waitForFunction(width => document.querySelector('.cesium-host canvas')?.width === width, screen.width)
   await page.waitForSelector('.pilot-minimap')
   await page.evaluate(() => { window.initialCanvas = document.querySelector('.cesium-host canvas') })
   result.initial = await permitPlayback(page)
   await button('재생').click()
   await state('재생 중')
   await button('발표 모드').click()
-  await page.screenshot({ path: prefix + '-qhd.png' })
-  await button('전체화면').click()
+  await page.screenshot({ path: prefix + (focused ? '-fhd.png' : '-qhd.png') })
+  if (!focused) await button('전체화면').click()
   await page.setViewportSize({ width: 1920, height: 1080 })
   await button('일반 재생').click()
   await button('진단').click()
@@ -78,12 +95,16 @@ try {
     })
   }
   const start = Number(await slider.inputValue())
-  const minutes = repeat ? 3 : 10
+  const minutes = routeOnly ? 0 : focused ? 2 : repeat ? 3 : 10
   for (let minute = 1; minute <= minutes; minute++) {
     const frames = await measureFrames(page, 60000)
     const seconds = Number(await slider.inputValue())
     const row = { minute, seconds, ...frames, heapMiB: await heap(), queue: await field('지형·영상 / 건물 대기').innerText() }
-    if (s13) {
+    if (s14) row.window = await page.evaluate(() => ({
+      focused: document.hasFocus(), visibility: document.visibilityState, fullscreen: !!document.fullscreenElement,
+      keepingDisplayOn: window.testWakeLock ? !window.testWakeLock.released : false,
+    }))
+    if (recordTiles) {
       row.buildingMemory = await field('건물 타일 메모리').innerText()
       result.contextsLost = await page.evaluate(() => window.lostContexts)
     }
@@ -92,16 +113,16 @@ try {
       lost: window.lostContexts,
     }))
     result.minutes.push(row)
-    if (s13) await save()
+    if (recordTiles) await save()
     console.log(JSON.stringify(row))
     await state('재생 중')
   }
   // Verify uninterrupted simulated time as well as ten minutes of wall-clock measurements.
-  if (!repeat) {
+  if (!repeat && !focused) {
     result.tenMinutesOnTimeline = true
     await page.waitForFunction(s => Number(document.querySelector('#pilot-time').value) >= s + 600, start, { timeout: 30000 })
       .catch(error => {
-        if (!s13 || error.name !== 'TimeoutError') throw error
+        if (!recordTiles || error.name !== 'TimeoutError') throw error
         result.tenMinutesOnTimeline = false
       })
   }
@@ -114,13 +135,13 @@ try {
   await button('패널 닫기').click()
   await permitPlayback(page)
   await rate.selectOption('60')
-  if (s13) await button('진단').click()
-  for (let run = 1; run <= 3; run++) {
+  if (recordTiles) await button('진단').click()
+  for (let run = 1; run <= (focused ? 1 : 3); run++) {
     await button('재생').click()
     await state('재생 중')
     const started = Date.now()
     const measurement = measureFrames(page, 55000)
-    const tileSamples = s13 ? page.evaluate(() => new Promise(resolve => {
+    const tileSamples = recordTiles ? page.evaluate(() => new Promise(resolve => {
       const readings = []
       const timer = window.setInterval(() => {
         const queue = Array.from(document.querySelectorAll('.camera-reading dt'))
@@ -129,7 +150,7 @@ try {
         if (readings.length >= 55) { window.clearInterval(timer); resolve(readings) }
       }, 1000)
     })) : undefined
-    if (run === 1) {
+    if (run === 1 && !routeOnly) {
       await rate.selectOption('30')
       await page.waitForTimeout(2000)
       await rate.selectOption('20')
@@ -137,12 +158,24 @@ try {
       await rate.selectOption('60')
     }
     const frames = await measurement
+    if (routeOnly) {
+      // Record the actual timeline even if frame gaps prevent real-time progress.
+      result.routeProgress = []
+      while (Date.now() - started < 12 * 60000) {
+        result.routeProgress.push({ wallSeconds: (Date.now() - started) / 1000, elapsed: Number(await slider.inputValue()),
+          passed: await field('도달·통과 / 전체').innerText() })
+        await save()
+        if (await field('상태').innerText() === '완료') break
+        await field('상태').filter({ hasText: '완료' }).waitFor({ timeout: 30000 })
+          .catch(error => { if (error.name !== 'TimeoutError') throw error })
+      }
+    }
     await field('상태').filter({ hasText: '완료' }).waitFor({ timeout: 45000 })
     await field('시각적 단계').filter({ hasText: '도착 지상' }).waitFor()
-    assert.equal(Number(await slider.inputValue()), 3600)
-    assert.equal(await field('도달·통과 / 전체').innerText(), '31 / 31')
+    assert.equal(Number(await slider.inputValue()), plan.legs.length * 120)
+    assert.equal(await field('도달·통과 / 전체').innerText(), visits + ' / ' + visits)
     const row = { run, wallSeconds: (Date.now() - started) / 1000, frames, postGcMiB: await collectHeap() }
-    if (s13) {
+    if (recordTiles) {
       const notice = page.getByRole('region', { name: '도착 지도 준비' })
       await notice.locator('xpath=self::*[@data-map-state!="loading"]').waitFor({ timeout: 30000 })
       if (await notice.getAttribute('data-map-state') !== 'ready') {
@@ -158,7 +191,7 @@ try {
       row.queues = await tileSamples
     }
     result.runs.push(row)
-    if (s13) await save()
+    if (recordTiles) await save()
     console.log(JSON.stringify(row))
   }
   await button('설정').click()

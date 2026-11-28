@@ -17,7 +17,7 @@ export async function permitPlayback(page) {
   const result = await inspectMap(page, '초기 지도 준비')
   assert.notEqual(result.state, 'failed', JSON.stringify(result))
   if (result.state === 'partial') {
-    try { await buttonOn(page, '지도 확인 후 계속').click({ timeout: 2000 }) }
+    try { await buttonOn(page, '지도 확인 후 계속').click({ timeout: 6000 }) }
     catch (error) {
       const latest = await inspectMap(page, '초기 지도 준비')
       if (latest.state !== 'ready') throw error
@@ -149,7 +149,8 @@ export async function verifyIntegration({ page, browser, host, plan, preparation
   await button('전체화면').click()
   await page.waitForFunction(() => !document.fullscreenElement)
 
-  const sizes = [[1920, 1080], [2560, 1440]]
+  const s14 = output.endsWith('s14-integration')
+  const sizes = s14 ? [[1280, 720], [1920, 1080], [2560, 1440]] : [[1920, 1080], [2560, 1440]]
   for (const [width, height] of sizes) {
     await page.setViewportSize({ width, height })
     for (const mode of ['일반 재생', '발표 모드']) {
@@ -170,6 +171,7 @@ export async function verifyIntegration({ page, browser, host, plan, preparation
       assert.ok(layout.header.bottom < layout.main.top && layout.main.bottom < layout.map.top)
       assert.ok(layout.map.bottom < layout.console.top && layout.next.bottom < layout.console.top)
       assert.ok(layout.main.right <= layout.next.left)
+      if (s14 && width === 1280) await screenshot('720-' + (mode === '일반 재생' ? 'normal' : 'presentation'))
     }
   }
   await screenshot('qhd-presentation')
@@ -196,6 +198,27 @@ export async function verifyIntegration({ page, browser, host, plan, preparation
   await enterFullscreen(page)
   await page.waitForFunction(() => document.querySelector('.cesium-host canvas')?.width === 1920)
   const samplePreparation = await permitPlayback(page)
+  if (s14) {
+    await button('진단').click()
+    const reading = field('방위 / 피치')
+    const heading = await reading.innerText()
+    await page.mouse.move(560, 420)
+    await page.mouse.down()
+    await page.mouse.move(675, 452, { steps: 6 })
+    await page.mouse.up()
+    await reading.filter({ hasNotText: heading }).waitFor()
+    await button('정면 복귀').click()
+    await reading.filter({ hasText: heading }).waitFor()
+    await button('패널 닫기').click()
+    await button('설정').click()
+    await button('재생').click()
+    await page.getByLabel('그래픽 품질').selectOption('quality')
+    await page.waitForFunction(() => document.querySelector('.cesium-host canvas').width === 2208)
+    await state('재생 중')
+    await page.getByLabel('그래픽 품질').selectOption('balanced')
+    await button('초기화').click()
+    await button('패널 닫기').click()
+  }
   await rate.selectOption('1')
   await button('재생').click()
   await page.waitForTimeout(5300)
@@ -236,9 +259,30 @@ export async function verifyIntegration({ page, browser, host, plan, preparation
   await fieldOn(recoveryPage, '시각적 단계').filter({ hasText: '출발 지상' }).waitFor()
   await buttonOn(recoveryPage, '재생').click({ trial: true })
   assert.equal(await recoveryPage.locator('.cesium-host canvas').count(), 1)
+  let arrivalReconnect
+  if (s14) {
+    let failed = 0
+    recoveryPage.on('requestfailed', () => { failed++ })
+    await recoveryPage.getByRole('combobox', { name: /^배속/ }).selectOption('60')
+    await buttonOn(recoveryPage, '재생').click()
+    await recoveryPage.waitForFunction(() => {
+      const slider = document.querySelector('#pilot-time')
+      return Number(slider.value) > Number(slider.max) / 3
+    })
+    await recoveryPage.context().setOffline(true)
+    try {
+      await fieldOn(recoveryPage, '상태').filter({ hasText: '완료' }).waitFor({ timeout: 30000 })
+      arrivalReconnect = { offline: await inspectMap(recoveryPage, '도착 지도 준비'), failedRequests: failed }
+    } finally { await recoveryPage.context().setOffline(false) }
+    const notice = recoveryPage.getByRole('region', { name: '도착 지도 준비' })
+    await notice.locator('xpath=self::*[@data-map-state="ready"]').waitFor({ timeout: 30000 })
+      .catch(error => { if (error.name !== 'TimeoutError') throw error })
+    arrivalReconnect.afterOnline = await inspectMap(recoveryPage, '도착 지도 준비')
+    assert.equal(await fieldOn(recoveryPage, '상태').innerText(), '완료')
+  }
   await recoveryPage.close()
   const result = { gpu: gpu.auxAttributes?.glRenderer, preparation, arrival, arrivalQueues, lateArrival,
-    samplePreparation, failure, recovery, failedRequests, fps, sizes }
+    samplePreparation, failure, recovery, failedRequests, fps, sizes, arrivalReconnect }
   console.log(JSON.stringify(result))
   return result
 }
