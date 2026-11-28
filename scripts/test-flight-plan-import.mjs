@@ -166,6 +166,7 @@ try {
   await field('시각적 단계', '출발 지상').waitFor()
   await button('진단').click()
   await field('방위 / 피치', '359.0°').waitFor()
+  await button('패널 닫기').click()
   const rate = page.getByRole('combobox', { name: /^배속/ })
   assert.equal(await rate.inputValue(), '1.25')
   await rate.selectOption('10')

@@ -1,6 +1,6 @@
 {
   "name": "vfr-flight-visualizer",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -11,7 +11,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host localhost --strictPort",
     "lint": "eslint .",
-    "test": "vitest run",
+    "test": "vitest run --exclude \"**/test-results/**\"",
     "test:pilot-slider": "node scripts/test-pilot-slider.mjs"
   },
   "dependencies": {
