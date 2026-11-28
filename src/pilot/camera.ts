@@ -34,6 +34,7 @@ export interface PilotReading {
   applied: boolean
   phase: PresentationPhase
   state: PlaybackState
+  pausedByVisibility: boolean
   animation: { seconds: number; totalSeconds: number } | null
 }
 
@@ -60,6 +61,7 @@ export class PilotCamera {
   private previousTime = -1
   private settings = defaultPresentation
   private motion: EndpointAnimation | null = null
+  private pausedByVisibility = false
   private endpoints: ReturnType<FlightPlaybackEngine['getEndpoints']> = null
   private groundSamples: Partial<Record<EndpointKind, GroundSample>> = {}
   private landed: GroundCue | null = null
@@ -101,6 +103,7 @@ export class PilotCamera {
   }
 
   private resetVisuals() {
+    this.pausedByVisibility = false
     this.motion = null
     this.landed = null
     this.departureNotice = ''
@@ -123,6 +126,7 @@ export class PilotCamera {
   }
 
   play() {
+    this.pausedByVisibility = false
     if (this.motion) {
       this.motion.setPaused(false)
     } else {
@@ -151,7 +155,9 @@ export class PilotCamera {
     this.refresh()
   }
 
-  pause() {
+  pause(reason: 'manual' | 'hidden' = 'manual') {
+    if (this.motion ? this.motion.paused : !this.engine.isPlaying) return
+    this.pausedByVisibility = reason === 'hidden'
     if (this.motion) this.motion.setPaused(true)
     else if (this.engine.pause()) {
       const snapshot = this.engine.getSnapshot()
@@ -236,6 +242,7 @@ export class PilotCamera {
     // A browser range may serialize a double with fewer digits than the timeline.
     const atEnd = Math.abs(seconds - end) <= 4 * Number.EPSILON * end
     if (!this.engine.seek(atEnd ? end : seconds)) return
+    this.pausedByVisibility = false
     this.motion = null
     this.landed = null
     this.arrivalNotice = ''
@@ -329,7 +336,8 @@ export class PilotCamera {
       if (ground !== undefined && camera.ellipsoidMeters < ground) message = '카메라가 로딩된 지표면 아래에 있습니다.'
       const animation = this.motion && { seconds: this.motion.progress * this.motion.duration, totalSeconds: this.motion.duration }
       const state = this.motion ? this.motion.paused ? 'paused' : 'playing' : snapshot.state
-      this.publish({ snapshot, camera, message, applied, ground, phase, state, animation })
+      this.publish({ snapshot, camera, message, applied, ground, phase, state, animation,
+        pausedByVisibility: state === 'paused' && this.pausedByVisibility })
     }
   }
 }

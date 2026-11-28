@@ -56,6 +56,36 @@ function setup(input: unknown = plan) {
 }
 
 describe('pilot camera integration with the S03 engine', () => {
+  it('holds a hidden pause until explicit resume and preserves a previous manual pause', () => {
+    const { session, tick, readings, engine, renderer } = setup()
+    session.play()
+    tick(500)
+    session.pause('hidden')
+    const held = readings.at(-1)!
+    expect(held).toMatchObject({ state: 'paused', pausedByVisibility: true })
+    tick(60000)
+    expect(readings.at(-1)).toEqual(held)
+    session.play()
+    tick(250)
+    expect(engine.getSnapshot().elapsedSeconds).toBe(0.75)
+    session.pause()
+    session.pause('hidden')
+    tick(60000)
+    expect(readings.at(-1)).toMatchObject({ state: 'paused', pausedByVisibility: false })
+    expect(renderer.onFrame).toHaveBeenCalledTimes(1)
+  })
+
+  it('discards a long frame gap without a visibility signal and continues the same leg', () => {
+    const { session, tick, readings } = setup()
+    session.play()
+    session.setSpeed(60)
+    tick(250)
+    const held = readings.at(-1)!
+    tick(30000)
+    expect(readings.at(-1)).toEqual(held)
+    tick(250)
+    expect(readings.at(-1)).toMatchObject({ state: 'playing', snapshot: { elapsedSeconds: 30 } })
+  })
   it('seeks to a fractional endpoint at browser precision and publishes the completed camera immediately', () => {
     const data = structuredClone(plan)
     data.legs[1].plannedDuration.value += 0.037
@@ -176,6 +206,34 @@ describe('pilot camera integration with the S03 engine', () => {
 
 describe('presentation endpoints', () => {
   const settings = { ...defaultPresentation, departure: true, arrival: true, departureSeconds: 2, arrivalSeconds: 2 }
+
+  it('freezes both endpoint animations on hide and resumes from their current pose', () => {
+    const { session, tick, readings, renderer } = setup()
+    session.configure(settings)
+    session.play()
+    tick(0)
+    tick(500)
+    const hold = (phase: string, elapsedSeconds: number) => {
+      session.pause('hidden')
+      const held = readings.at(-1)!
+      expect(held).toMatchObject({ state: 'paused', pausedByVisibility: true, phase,
+        animation: { seconds: 0.5 }, snapshot: { elapsedSeconds } })
+      expect(tick(30000)).toEqual(held.camera)
+      session.play()
+      expect(tick(0)).toEqual(held.camera)
+      tick(250)
+      expect(readings.at(-1)).toMatchObject({ state: 'playing', pausedByVisibility: false,
+        animation: { seconds: 0.75 }, snapshot: { elapsedSeconds } })
+    }
+    hold('departure-animation', 0)
+    tick(1000)
+    tick(250)
+    session.seekFromSlider(329.5)
+    tick(500)
+    tick(500)
+    hold('arrival-animation', 330)
+    expect(renderer.onFrame).toHaveBeenCalledTimes(1)
+  })
 
   it('uses the first and last moving legs for automatic headings when the endpoint legs are stationary', () => {
     const input = structuredClone(plan)

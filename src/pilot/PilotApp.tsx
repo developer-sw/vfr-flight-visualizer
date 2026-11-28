@@ -125,7 +125,7 @@ export function PilotApp() {
         setFatal('3D 장면 초기화 실패. Chrome의 WebGL 2와 그래픽 가속을 확인하세요.')
       }
     })
-    function visibility() { if (document.hidden) session.current?.pause() }
+    function visibility() { if (document.hidden) session.current?.pause('hidden') }
     document.addEventListener('visibilitychange', visibility)
     return () => {
       abort.abort()
@@ -437,7 +437,7 @@ export function PilotApp() {
     <footer className="pilot-console" aria-label="재생 제어">
       <dl className="pilot-console-status">
         {data('시각적 단계', reading ? phases[reading.phase] : '—')}
-        {data('상태', explore ? '지도 탐색' : states[state])}
+        {data('상태', explore ? '지도 탐색' : reading?.pausedByVisibility ? '화면 숨김 · 일시정지' : states[state])}
         {reading?.animation && data('연출 시간', reading.animation.seconds.toFixed(1) + ' / ' + reading.animation.totalSeconds + ' s')}
       </dl>
       <div className="pilot-timeline">
