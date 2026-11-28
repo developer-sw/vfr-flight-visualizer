@@ -45,6 +45,34 @@ try {
   })
   await button('샘플 불러오기').click()
   await page.getByRole('status').filter({ hasText: '편집기에 계획을 불러왔습니다' }).waitFor()
+  if (process.argv.includes('--release')) {
+    const original = JSON.parse(await save())
+    const destination = original.waypoints.findIndex(p => p.type === 'destination') + 1
+    await page.getByRole('combobox',{name:/^추가할 지점 유형/}).selectOption('via')
+    await button('지점 추가').click()
+    const newPoint = group('지점', destination)
+    assert.equal(await newPoint.getByLabel('지점 유형', {exact:true}).inputValue(), 'via')
+    await newPoint.getByLabel('지점 명칭', {exact:true}).fill('가상 이동 시험')
+    await button('지점 ' + destination + ' 위로').click()
+    assert.equal(await group('지점', destination - 1).getByLabel('지점 명칭').inputValue(), '가상 이동 시험')
+    await button('지점 ' + (destination - 1) + ' 삭제').click()
+    assert.deepEqual(JSON.parse(await save()), original)
+    const first = group('구간', 1)
+    for (const [label, value] of [['계획 지상속도','35'], ['원본 계획 거리','2'],
+      ['시작 계획 고도','950'], ['종료 계획 고도','1000'], ['계획 소요시간','45']]) {
+      await first.getByLabel(label, {exact:true}).fill(value)
+    }
+    // The sample's next leg originally starts at 1100 ft AMSL.
+    await button('계획 검증').click()
+    const nextAltitude = group('구간',2).getByLabel('시작 계획 고도',{exact:true})
+    await group('구간',2).getByText(/이전 종료 고도와 현재 시작 고도가 다릅니다/).waitFor()
+    await nextAltitude.fill('1000')
+    const edited = JSON.parse(await save()).legs[0]
+    assert.deepEqual([edited.plannedGroundSpeed.value,edited.plannedDistance.value,edited.startAltitude.value,
+      edited.endAltitude.value,edited.plannedDuration.value],[35,2,950,1000,45])
+    await button('샘플 불러오기').click()
+    await page.getByRole('status').filter({ hasText: '편집기에 계획을 불러왔습니다' }).waitFor()
+  }
   await editorName.fill('S09 가상 공원 발표')
   await input('이륙 방향').selectOption('manual')
   await input('이륙 헤딩 (°)').fill('359')

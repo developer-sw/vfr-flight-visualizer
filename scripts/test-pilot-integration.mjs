@@ -199,6 +199,11 @@ export async function verifyIntegration({ page, browser, host, plan, preparation
   await page.waitForFunction(() => document.querySelector('.cesium-host canvas')?.width === 1920)
   const samplePreparation = await permitPlayback(page)
   if (s14) {
+    const credit = page.locator('.cesium-widget-credits a:visible').first()
+    assert.ok(await credit.evaluate(link => {
+      const {x,y,width,height} = link.getBoundingClientRect()
+      return link.contains(document.elementFromPoint(x + width/2, y + height/2))
+    }), 'Visible and clickable map attribution')
     await button('진단').click()
     const reading = field('방위 / 피치')
     const heading = await reading.innerText()
@@ -212,6 +217,8 @@ export async function verifyIntegration({ page, browser, host, plan, preparation
     await button('패널 닫기').click()
     await button('설정').click()
     await button('재생').click()
+    await page.getByLabel('그래픽 품질').selectOption('performance')
+    await page.waitForFunction(() => document.querySelector('.cesium-host canvas').width === 1632)
     await page.getByLabel('그래픽 품질').selectOption('quality')
     await page.waitForFunction(() => document.querySelector('.cesium-host canvas').width === 2208)
     await state('재생 중')

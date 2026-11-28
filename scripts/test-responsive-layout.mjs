@@ -4,7 +4,9 @@ import { Buffer } from 'node:buffer'
 import { existsSync } from 'node:fs'
 import { chromium } from 'playwright-core'
 import { enterFullscreen, measureFrames, permitPlayback } from './test-pilot-integration.mjs'
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { basename, dirname, join, resolve } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import process from 'node:process'
 import { URL } from 'node:url'
@@ -29,7 +31,16 @@ plan.waypoints = Array.from({ length: 34 }, (_, i) => ({ ...first, id: 'p' + i,
   type: i === 0 ? 'departure' : i === 33 ? 'destination' : 'checkpoint' }))
 plan.legs = plan.waypoints.slice(1).map((p,i) => ({ ...leg, id: 'l'+i, fromWaypointId:'p'+i, toWaypointId:p.id, viaWaypointIds:[] }))
 plan.playbackSettings.takeoffHeadingDegrees = 359
-const browser = await chromium.launch({ channel:'chrome', headless:false })
+const compareWindow = process.argv.includes('--compare-window')
+if (compareWindow) assert.equal(suite,'native')
+const profile = compareWindow ? await mkdtemp(join(tmpdir(),'vfr-review-')) : undefined
+// Use stock Chrome switches for the native comparison. Only this disposable profile
+// accepts the debugging pipe; leave the user's profile and zoom preferences alone.
+const nativeContext = profile && await chromium.launchPersistentContext(profile, {
+  channel:'chrome',headless:false,viewport:null,ignoreDefaultArgs:true,
+  args:['--user-data-dir='+profile,'--remote-debugging-pipe','--no-first-run','--no-default-browser-check','about:blank'],
+})
+const browser = nativeContext ? nativeContext.browser() : await chromium.launch({ channel:'chrome', headless:false })
 const report = { chrome:browser.version(), measurements:[], failures:[] }
 const save = () => writeFile(out+'/measurements.json',JSON.stringify(report,null,2))
 function verify(test, label) { if (!test) report.failures.push(label) }
@@ -138,7 +149,7 @@ async function open(page,mode) {
   if(mode==='editor') await page.locator('.editor-point').nth(33).waitFor()
 }
 try {
-  const ctx = await browser.newContext({viewport:null})
+  const ctx = nativeContext ?? await browser.newContext({viewport:null})
   await ctx.addInitScript(data => sessionStorage.setItem('vfr-applied-plan-v1',JSON.stringify(data)),plan)
   const page=await ctx.newPage()
   page.setDefaultTimeout(18000)
@@ -152,7 +163,7 @@ try {
     '-NoProfile', '-File', 'scripts/Send-ResponsiveTestKey.ps1', String(pid), action,
   ], { windowsHide: true })
   // Compare an archived build at the same authorized origin and asset URLs.
-  const baseline = process.argv[5]
+  const baseline = compareWindow ? undefined : process.argv[5]
   if (baseline) {
     assert.equal(stage, 'before')
     await page.route(host.origin + '/?mode=*', route =>
@@ -258,7 +269,30 @@ try {
         await setBounds({windowState:'normal'})
       }
     }
-    if (!check) {
+    if (compareWindow) {
+      // Hold the actual browser window, origin, profile and scene constant.
+      await key('reset')
+      await setBounds({width:950,height:650})
+      await page.waitForTimeout(400)
+      const original = await record(page,'natural-review-window',true)
+      const {bounds} = await cdp.send('Browser.getWindowBounds',{windowId})
+      const metrics = {width:1920,height:1080,deviceScaleFactor:1,mobile:false}
+      try {
+        await cdp.send('Emulation.setDeviceMetricsOverride',metrics)
+        await page.waitForFunction(() => document.querySelector('.cesium-host canvas').width===1920)
+        const fixed = await record(page,'fixed-fhd-review-window',true)
+        assert.deepEqual(fixed.inner,[1920,1080])
+        assert.deepEqual(fixed.buffer,fixed.inner)
+        assert.ok(fixed.inner[0] > original.inner[0] && fixed.inner[1] > original.inner[1])
+        assert.deepEqual((await cdp.send('Browser.getWindowBounds',{windowId})).bounds,bounds)
+        report.reviewComparison = {bounds, bundle:await page.locator('script[type=module][src]').getAttribute('src')}
+      } finally {
+        await cdp.send('Emulation.clearDeviceMetricsOverride')
+      }
+      await page.waitForFunction(w => document.querySelector('.cesium-host canvas').width===w,original.buffer[0])
+      const restored = await record(page,'restored-review-window')
+      assert.deepEqual(restored.inner,original.inner)
+    } else if (!check) {
       await page.setViewportSize({width:1600,height:900})
       await setBounds({width:950,height:650})
       await page.waitForTimeout(500)
@@ -344,4 +378,12 @@ try {
   }
   await save()
   if(check) assert.deepEqual(report.failures,[])
-} finally { await save(); await browser.close() }
+} finally {
+  await save()
+  await browser.close()
+  if (profile) {
+    assert.equal(dirname(resolve(profile)),resolve(tmpdir()))
+    assert.match(basename(profile),/^vfr-review-[A-Za-z0-9]+$/)
+    await rm(profile,{recursive:true,force:true,maxRetries:8,retryDelay:250})
+  }
+}

@@ -1,4 +1,4 @@
-param([int]$BrowserId, [string]$ResultFile, [switch]$Once)
+param([int]$BrowserId, [string]$ResultFile, [switch]$Once, [switch]$TrackFocus)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type @"
@@ -31,6 +31,24 @@ public static class PlaybackWindow {
 }
 "@
 $browser = Get-Process -Id $BrowserId
+if ($TrackFocus) {
+  # Keep the file open with reader sharing. This sampler must run independently
+  # of slow or unavailable GPU counters and never activates the window.
+  $stream = [IO.File]::Open($ResultFile, 'CreateNew', 'Write', 'ReadWrite')
+  $writer = [IO.StreamWriter]::new($stream)
+  $writer.AutoFlush = $true
+  try {
+    while (-not $browser.HasExited) {
+      [uint32]$inputPid = 0
+      [void][PlaybackWindow]::GetWindowThreadProcessId([PlaybackWindow]::GetForegroundWindow(), [ref]$inputPid)
+      $focusRow = [ordered]@{ utc = [DateTime]::UtcNow.ToString('o'); foreground = $inputPid -eq $BrowserId
+        exposed = [PlaybackWindow]::VisiblePoints($browser.MainWindowHandle) }
+      $writer.WriteLine(($focusRow | ConvertTo-Json -Compress))
+      Start-Sleep -Milliseconds 250
+    }
+  } finally { $writer.Dispose() }
+  return
+}
 $gpuProcess = Get-CimInstance Win32_Process -Filter "ParentProcessId=$BrowserId" |
   Where-Object { $_.CommandLine -like '*--type=gpu-process*' } | Select-Object -First 1
 while (-not $browser.HasExited) {

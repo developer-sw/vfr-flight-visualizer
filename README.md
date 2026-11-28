@@ -65,9 +65,12 @@ S13에서 조종사 화면의 **설정 → 그래픽 품질**에 성능 우선·
 | S14 | KML·NAV LOG에서 확인한 3개 지점과 33구간을 편집기에 적용. 사용자 경로 전체 재생은 나머지 방문 좌표 확인 후 진행. [자료 대조 및 검증 기록](docs/s14-user-flight-plan.md) |
 | S14-R | 브라우저 창 크기에 맞춘 조종석·편집기 배치와 Chrome 배율별 검증. [화면 비교 및 측정 기록](docs/s14-responsive-layout.md) |
 | S14-P | FHD 10분 재생에서 Chrome 창의 노출·GPU 사용과 1 FPS 구간을 대조했다. 타일 오류 뒤의 자동 복구와 도착 화면의 수동 재연결을 검증했다. [장시간 성능, 남은 제약과 재현 절차](docs/s14-playback-stability.md) |
-| S15 | 최종 회귀 검증, GitHub 반영 및 사용자 전달 환경 구축 |
+| S15-1 | [릴리스 후보 검증 결과와 발표 환경](docs/s15-release-validation.md) |
+| S15 후속 | GitHub 반영 및 사용자 전달 환경 구축 |
 
 발표 환경의 지도 설정에는 Cesium ion 토큰을 사용합니다. VWorld 실지도 연결, 공급자 비교, 재생 엔진 연동은 이번 프로젝트 범위에서 제외했습니다. 향후 확장 검토를 위해 `feature/vworld-renderer` 브랜치와 기존 개발 기록을 보존합니다. [S01-3 기술 검증 기록](docs/s01-3-vworld-validation.md)
+
+발표할 때는 재생할 Chrome 창을 클릭해 전경에 둡니다. 다른 탭으로 이동하거나 창을 최소화해 재생이 멈추면 돌아와 **재개**를 누르세요. 단회 또는 소수 반복 재생을 검증했습니다. 여러 차례 시연한 뒤 새 탭에서 다시 시작할 때는 먼저 계획을 JSON으로 저장하세요. [편집기 미리보기](http://localhost:4173/?mode=editor) · [조종석 미리보기](http://localhost:4173/?mode=pilot)
 
 ## 빌드 및 테스트
 

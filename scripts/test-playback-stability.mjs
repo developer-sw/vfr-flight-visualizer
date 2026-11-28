@@ -12,6 +12,7 @@ import { endurancePlan } from './endurance-plan.mjs'
 import { enterFullscreen, measureFrames, permitPlayback } from './test-pilot-integration.mjs'
 
 const [suite = 'long', label = 'current', base = 'http://localhost:4173/'] = process.argv.slice(2)
+const releaseForeground = suite === 'long' && process.argv.includes('--release-foreground')
 assert.ok(['long', 'short', 'rates', 'route', 'profile', 'native', 'window', 'occlusion', 'transient'].includes(suite))
 assert.equal(new URL(base).hostname, 'localhost')
 assert.match(label, /^[a-z0-9-]+$/i)
@@ -21,9 +22,10 @@ const result = { label, suite, errors: {}, network: {}, windows: [], runs: [], s
 let phase = 'startup'
 const save = () => writeFile(dir + '/report.json', JSON.stringify(result, null, 2))
 // For the native comparison use Chrome's standard launch switches and a dedicated profile.
-let profileDir, nativeProcess, hostMonitor
+let profileDir, nativeProcess, hostMonitor, focusMonitor
 async function startChrome() {
-  if (suite !== 'native') return chromium.launch({ channel: 'chrome', headless: false })
+  if (suite !== 'native') return chromium.launch({ channel: 'chrome', headless: false,
+    args: releaseForeground ? ['--force-device-scale-factor=1'] : [] })
   profileDir = await mkdtemp(join(tmpdir(), 'vfr-stability-chrome-'))
   const exe = join(process.env.PROGRAMFILES, 'Google/Chrome/Application/chrome.exe')
   nativeProcess = spawn(exe, ['--user-data-dir=' + profileDir, '--remote-debugging-port=0',
@@ -44,11 +46,16 @@ try {
     await browser.newPage(natural ? { viewport: null } : { viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 })
   page.setDefaultTimeout(25000)
   const cdp = await page.context().newCDPSession(page)
+  if (releaseForeground) await cdp.send('Emulation.setFocusEmulationEnabled', { enabled: false })
   const system = await browser.newBrowserCDPSession()
   const processList = async () => (await system.send('SystemInfo.getProcessInfo')).processInfo
   const pid = (await processList()).find(p => p.type === 'browser').id
   hostMonitor = spawn('powershell.exe', ['-NoProfile','-File','scripts/Measure-PlaybackHost.ps1',
     String(pid), resolve(dir, 'host.jsonl')], { windowsHide:true, stdio:'ignore' })
+  if (releaseForeground) {
+    focusMonitor = spawn('powershell.exe', ['-NoProfile','-File','scripts/Measure-PlaybackHost.ps1',
+      String(pid), resolve(dir,'host.jsonl.focus'), '-TrackFocus'], { windowsHide:true, stdio:'inherit' })
+  }
   await cdp.send('Performance.enable')
   const perf = async () => Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics
     .filter(m => ['TaskDuration','ScriptDuration','LayoutDuration','RecalcStyleDuration','LayoutCount','RecalcStyleCount'].includes(m.name))
@@ -89,6 +96,8 @@ try {
   result.dimensions = await page.evaluate(() => {
     const canvas = document.querySelector('.cesium-host canvas')
     return { css: [window.innerWidth, window.innerHeight], dpr: window.devicePixelRatio,
+      outer: [window.outerWidth, window.outerHeight], canvasCss: [canvas.clientWidth, canvas.clientHeight],
+      bundle: document.querySelector('script[type=module][src]')?.getAttribute('src'),
       buffer: [canvas.width, canvas.height], canvases: document.querySelectorAll('.cesium-host canvas').length }
   })
   result.startView = await page.evaluate(() => {
@@ -211,6 +220,12 @@ try {
     }
   }
   if (suite === 'long') {
+    if (releaseForeground) {
+      await button('설정').click()
+      assert.equal(await page.getByLabel('그래픽 품질').inputValue(), 'balanced')
+      assert.ok(result.startView.cockpit && result.startView.minimap)
+      await button('진단').click()
+    }
     if (process.argv.includes('--visible')) {
       nativeKey('pin')
       result.pinned = true
@@ -376,6 +391,7 @@ try {
 } finally {
   await save()
   hostMonitor?.kill()
+  focusMonitor?.kill()
   if (nativeProcess && browser?.isConnected()) {
     const session = await browser.newBrowserCDPSession()
     await session.send('Browser.close').catch(() => {})
