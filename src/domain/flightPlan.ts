@@ -1,3 +1,5 @@
+import type { CheckpointMode, PresentationSettings } from './presentationSettings'
+
 export const FLIGHT_PLAN_SCHEMA_VERSION = 1
 
 export const altitudeReferences = ['AGL', 'AMSL', 'ELLIPSOID'] as const
@@ -63,6 +65,8 @@ export interface PresentationHeadings {
 export interface PlaybackSettings extends PresentationHeadings {
   speedMultiplier: number
   showCheckpointLabels: boolean
+  checkpointMode?: CheckpointMode
+  presentation?: PresentationSettings
 }
 
 /** Original imported values. Editing a waypoint or a planned quantity leaves these rows intact. */

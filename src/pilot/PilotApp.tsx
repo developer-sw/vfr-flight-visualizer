@@ -10,11 +10,13 @@ import type { LayerId, LayerStatus, SceneMetrics } from '../rendering/mapStatus'
 import type { RouteGuide } from '../playback/timeline'
 import { checkpointProgress, type CheckpointMode } from './checkpoints'
 import { CheckpointControls, useCheckpointMarkers } from './CheckpointControls'
-import { customPlanId, readAppliedPlan, samples } from '../editor/planFiles'
+import { customPlanId, readAppliedPlan, samples, storeAppliedPlan } from '../editor/planFiles'
 import { CockpitFrame } from './CockpitFrame'
 import { presentationAltitude, presentationShortcut, timelineLayout } from './presentationUi'
 import { RouteMiniMap } from './RouteMiniMap'
 import { MapPreparationNotice } from './MapPreparationNotice'
+import { PresentationControls } from '../PresentationControls'
+import type { PlaybackSettings } from '../domain/flightPlan'
 import { useMapPreparation } from './useMapPreparation'
 
 const token = import.meta.env.VITE_CESIUM_ION_TOKEN?.trim() ?? ''
@@ -49,6 +51,7 @@ export function PilotApp() {
   const drag = useRef<{ id: number; x: number; y: number } | null>(null)
   const [applied] = useState(appliedPlan)
   const [retryContext] = useState(() => history.state?.pilotMapRetry as MapRetry | undefined)
+  const customPlan = useRef(applied.plan)
   const requested = new URLSearchParams(location.search).get('plan')
   const [plan, setPlan] = useState<string>(() => {
     const preferred = retryContext?.plan ?? requested
@@ -56,6 +59,7 @@ export function PilotApp() {
     return samples.find(item => item.id === preferred)?.id ?? samples[0].id
   })
   const [loaded, setLoaded] = useState('')
+  const [settingsNotice, setSettingsNotice] = useState('')
   const [planError, setPlanError] = useState('')
   const [fatal, setFatal] = useState('')
   const [geoidError, setGeoidError] = useState(false)
@@ -64,7 +68,8 @@ export function PilotApp() {
   const [layers, setLayers] = useState(initialLayers)
   const [metrics, setMetrics] = useState(initialMetrics)
   const [buildingsSeen, setBuildingsSeen] = useState(false)
-  const [presentation, setPresentation] = useState(retryContext?.presentation ?? defaultPresentation)
+  const [presentation, setPresentation] = useState(retryContext?.presentation ??
+    (plan === customPlanId ? applied.plan?.playbackSettings.presentation : undefined) ?? defaultPresentation)
   const [leg, setLeg] = useState('')
   const [legIds, setLegIds] = useState<string[]>([])
   const [guide, setGuide] = useState<RouteGuide | null>(null)
@@ -134,7 +139,7 @@ export function PilotApp() {
   useEffect(() => {
     const abort = new AbortController()
     async function readPlan(): Promise<unknown> {
-      if (plan === customPlanId) return applied.plan
+      if (plan === customPlanId) return customPlan.current
       const response = await fetch('./samples/' + plan + '.json', { signal: abort.signal })
       if (!response.ok) throw new Error()
       return response.json()
@@ -148,7 +153,8 @@ export function PilotApp() {
       session.current?.refresh()
       const routeGuide = engine.getRouteGuide()
       setGuide(routeGuide)
-      setCheckpointMode(routeGuide?.showLabels ? 'major' : 'hidden')
+      setCheckpointMode((plan === customPlanId ? customPlan.current?.playbackSettings.checkpointMode : undefined) ??
+        (routeGuide?.showLabels ? 'major' : 'hidden'))
       const ids = engine.getLegIds()
       setLegIds(ids)
       setLeg(ids[0] ?? '')
@@ -230,8 +236,18 @@ export function PilotApp() {
       document.removeEventListener('fullscreenchange', resize)
     }
   }, [])
+  function saveCustomSettings(change: Partial<PlaybackSettings>) {
+    if (plan !== customPlanId || !customPlan.current) return
+    const updated = { ...customPlan.current, playbackSettings: { ...customPlan.current.playbackSettings, ...change } }
+    try {
+      if (!storeAppliedPlan(sessionStorage, updated)) throw new Error()
+      customPlan.current = updated
+      setSettingsNotice('')
+    } catch { setSettingsNotice('이 탭에 설정을 저장하지 못했습니다. 편집기에서 설정을 확인하고 JSON을 저장하세요.') }
+  }
   function updatePresentation(change: Partial<PresentationSettings>) {
     const settings = { ...presentation, ...change }
+    saveCustomSettings({ presentation: settings })
     setPresentation(settings)
     session.current?.configure(settings)
     if (state === 'ready' && elapsed === 0 && (change.departure !== undefined || change.groundAglMeters !== undefined)) {
@@ -352,7 +368,14 @@ export function PilotApp() {
         setViewRevision(value => value + 1)
         setPlanError('')
         setLoaded('')
-        setPlan(e.target.value)
+        const next = e.target.value
+          if (next === customPlanId || plan === customPlanId) {
+            const settings = next === customPlanId ? customPlan.current?.playbackSettings.presentation : undefined
+            setPresentation(settings ?? defaultPresentation)
+            session.current?.configure(settings ?? defaultPresentation)
+          }
+        setSettingsNotice('')
+        setPlan(next)
       }}>
         {samples.map(sample => <option key={sample.id} value={sample.id}>{sample.label}</option>)}
         {applied.plan && <option value={customPlanId}>{applied.plan.name} · 사용자 계획</option>}
@@ -369,26 +392,13 @@ export function PilotApp() {
         <button disabled={!leg || !ready}
           onClick={() => session.current?.playLeg(leg)}>구간 재생</button>
       </div>
-      <CheckpointControls guide={guide} progress={progress} mode={checkpointMode} onMode={setCheckpointMode} />
-      <fieldset className="pilot-cues" disabled={state === 'playing' || state === 'paused'}>
-        <legend>발표용 지상 연출</legend>
-        <label><input type="checkbox" checked={presentation.departure}
-          onChange={(e) => updatePresentation({ departure: e.target.checked })} /> 이륙 연출</label>
-        <label><input type="checkbox" checked={presentation.arrival}
-          onChange={(e) => updatePresentation({ arrival: e.target.checked })} /> 착륙 연출</label>
-        <label>지상 카메라 <select value={presentation.groundAglMeters}
-          onChange={(e) => updatePresentation({ groundAglMeters: Number(e.target.value) })}>
-          {[1, 2.5, 5, 10].map(m => <option key={m} value={m}>{m} m AGL</option>)}
-        </select></label>
-        <label>이륙 길이 <select value={presentation.departureSeconds}
-          onChange={(e) => updatePresentation({ departureSeconds: Number(e.target.value) })}>
-          {[2, 3, 5, 8, 10].map(s => <option key={s} value={s}>{s}초</option>)}
-        </select></label>
-        <label>착륙 길이 <select value={presentation.arrivalSeconds}
-          onChange={(e) => updatePresentation({ arrivalSeconds: Number(e.target.value) })}>
-          {[2, 3, 5, 8, 10].map(s => <option key={s} value={s}>{s}초</option>)}
-        </select></label>
-      </fieldset>
+      <CheckpointControls guide={guide} progress={progress} mode={checkpointMode} onMode={mode => {
+        setCheckpointMode(mode)
+        saveCustomSettings({ checkpointMode: mode, showCheckpointLabels: mode !== 'hidden' })
+      }} />
+      {settingsNotice && <p role="status">{settingsNotice}</p>}
+      <PresentationControls presentation={presentation} onChange={updatePresentation}
+        disabled={state === 'playing' || state === 'paused'} />
       <div className="pilot-buttons"><button aria-pressed={explore} onClick={() => {
         session.current?.explore(!explore)
         setExplore(!explore)

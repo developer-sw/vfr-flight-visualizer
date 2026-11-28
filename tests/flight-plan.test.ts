@@ -18,6 +18,23 @@ function expectError(result: Pick<FlightPlanImportResult, 'ok' | 'issues'>, code
 }
 
 describe('flight-plan validation', () => {
+  it('round-trips checkpoint mode, presentation cues and independent headings together', () => {
+    const plan = samplePlan()
+    plan.playbackSettings = { ...plan.playbackSettings, showCheckpointLabels: true, checkpointMode: 'focus',
+      takeoffHeadingDegrees: 0, landingHeadingDegrees: 359,
+      presentation: { departure: true, arrival: false, groundAglMeters: 2.5, departureSeconds: 2, arrivalSeconds: 8 } }
+    const saved = serializeFlightPlan(plan)
+    if (!saved.ok) throw new Error('Valid presentation settings rejected')
+    expect(parseFlightPlanJson(saved.json)).toMatchObject({ ok: true, plan })
+  })
+  it('rejects invalid cue durations and conflicting checkpoint visibility', () => {
+    const plan = samplePlan()
+    const result = validateFlightPlan({ ...plan, playbackSettings: { ...plan.playbackSettings, showCheckpointLabels: false,
+      checkpointMode: 'all', presentation: { departure: true, arrival: true, groundAglMeters: 1, departureSeconds: -1, arrivalSeconds: 2 } } })
+    expect(result.ok).toBe(false)
+    expect(result.issues.map(issue => issue.path)).toEqual(expect.arrayContaining([
+      'playbackSettings.presentation.departureSeconds', 'playbackSettings.checkpointMode']))
+  })
   it('accepts the synthetic plan with all four waypoint types and explicit source information', () => {
     const result = parseFlightPlanJson(fixture)
     expect(result.ok).toBe(true)

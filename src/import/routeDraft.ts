@@ -36,6 +36,9 @@ export function buildImportDraft(base: PlanDraft, kml: KmlSource | null, nav: Na
   const line = geometry[lineIndex]
   const vertices: Point[] = []
   if (line?.type === 'LineString') {
+    if (located.size && !line.coordinates.some(c => located.has(key(c.latitude, c.longitude)))) {
+      warnings.add('선 꼭짓점과 정확히 일치하는 Point가 없습니다. 순번이나 근접 거리만으로 지점을 연결하지 않습니다.')
+    }
     line.coordinates.forEach((c, i) => {
       const matches = located.get(key(c.latitude, c.longitude))
       const label = (line.name || 'LineString') + ' · 좌표 ' + (i + 1)
@@ -44,26 +47,50 @@ export function buildImportDraft(base: PlanDraft, kml: KmlSource | null, nav: Na
     })
   }
   const candidates = points.slice()
-  const names = new Set(nav?.legs.flatMap(leg => [leg.from, leg.to]).filter(Boolean))
-  const mapped = new Map<string, Point>()
-  const selected = new Map<string, string>()
-  for (const name of names) {
-    const automatic = named.get(name)
-    const id = bindings.get(name) ?? (automatic?.length === 1 ? automatic[0].id : '')
-    const match = candidates.find(p => p.id === id)
-    selected.set(name, match?.id ?? '')
-    if (!match) warnings.add('좌표 연결 필요 · ' + name)
-    mapped.set(name, match ?? point(name, '', '', nav!.file + ' · ' + name))
+  // Adjacent leg ends share a visit. A name appearing again later may describe a different location.
+  const visits: string[] = []
+  const visit = (name: string) => visits.push(name) - 1
+  const route: { from: number; to: number }[] = []
+  for (const [i, leg] of (nav?.legs ?? []).entries()) {
+    const previous = route[i - 1]
+    const from = previous && leg.from && visits[previous.to] === leg.from ? previous.to : visit(leg.from)
+    route.push({ from, to: visit(leg.to) })
   }
+  const occurrences = new Map<string, number[]>()
+  visits.forEach((name, index) => group(occurrences, name, index))
+  const labels = new Map<string, string>()
+  const selected = new Map<string, string>()
+  const sourceIds = new Map<string, string>()
+  const mapped = visits.map((name, index) => {
+    if (!name) return undefined
+    const repeated = occurrences.get(name)!.length > 1
+    const binding = repeated ? JSON.stringify([index, name]) : name.startsWith('[') ? JSON.stringify([name]) : name
+    const label = repeated ? name + ' · 방문 ' + (index + 1) : name
+    labels.set(binding, label)
+    const automatic = repeated ? undefined : named.get(name)
+    const id = bindings.get(binding) ?? (automatic?.length === 1 ? automatic[0].id : '')
+    const match = candidates.find(p => p.id === id)
+    selected.set(binding, match?.id ?? '')
+    if (!match) {
+      warnings.add('좌표 연결 필요 · ' + label)
+      return point(name, '', '', nav!.file + ' · ' + label)
+    }
+    const namedPoint = named.get(match.name)?.includes(match)
+    if (namedPoint && !repeated) return match
+    const resolved = point(namedPoint ? match.name : name,
+      match.latitude, match.longitude, match.source.label + ' · ' + label)
+    sourceIds.set(resolved.id, match.id)
+    return resolved
+  })
   if (nav) {
     const positions = new Map<string, number[]>()
     vertices.forEach((p, i) => group(positions, p.id, i))
     nav.legs.forEach((row, i) => {
-      const from = mapped.get(row.from)
-      const to = mapped.get(row.to)
+      const from = mapped[route[i].from]
+      const to = mapped[route[i].to]
       const leg = newLeg(from?.id, to?.id, 'import-leg-' + (i + 1))
-      const start = positions.get(leg.fromWaypointId)
-      const end = positions.get(leg.toWaypointId)
+      const start = positions.get(sourceIds.get(leg.fromWaypointId) ?? leg.fromWaypointId)
+      const end = positions.get(sourceIds.get(leg.toWaypointId) ?? leg.toWaypointId)
       if (vertices.length) {
         if (start?.length === 1 && end?.length === 1 && start[0] < end[0]) {
           leg.viaWaypointIds = vertices.slice(start[0] + 1, end[0]).map(p => p.id)
@@ -97,9 +124,12 @@ export function buildImportDraft(base: PlanDraft, kml: KmlSource | null, nav: Na
     legs.at(-1)!.toWaypointId = arrival.id
   } else if (last) last.type = 'destination'
   const files = [kml?.file, nav?.file].filter(Boolean).join(' + ')
+  const used = new Set(legs.flatMap(l => [l.fromWaypointId, ...l.viaWaypointIds, l.toWaypointId]))
+  const byId = new Map(points.map(p => [p.id, p]))
+  const routePoints = Array.from(used, id => byId.get(id)).filter((p): p is Point => !!p)
   const draft: PlanDraft = {
-    ...base, waypoints: points, legs, source: { kind: 'reference', label: files },
+    ...base, waypoints: nav ? routePoints : points, legs, source: { kind: 'reference', label: files },
     importRecords: [...(kml?.records ?? []), ...(nav?.records ?? [])],
   }
-  return { draft, warnings: [...warnings], candidates, selected }
+  return { draft, warnings: [...warnings], candidates, selected, labels }
 }

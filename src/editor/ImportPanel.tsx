@@ -84,8 +84,9 @@ export function ImportPanel({ base, apply }: { base: PlanDraft; apply: (draft: P
         <option key={g.index} value={g.index}>{g.folder} / {g.name || '이름 없음'} · #{g.index + 1} ({g.coordinates.length}좌표)</option>)}</select></label>}
       {kml && <p className="metadata">지점은 Point 표시 순서, 경로선은 원본 좌표 순서입니다. KML 높이(m)와 altitudeMode는 원본 필드에서 확인하세요. 계획 고도는 NAV LOG 또는 직접 입력값을 사용합니다.</p>}
       {nav && kml && <details open><summary>NAV LOG 지점 연결</summary><div className="import-bindings">
-        {[...preview.selected].map(([name, id]) => <label key={name}>{name}
-          <select aria-label={'KML 연결 ' + name} value={id} onChange={event => setBindings(new Map(bindings).set(name, event.target.value))}>
+        <p>반복 명칭은 방문별로 연결하세요. 연결에 사용하지 않은 좌표도 원본 필드에 보존됩니다.</p>
+        {[...preview.selected].map(([key, id]) => <label key={key}>{preview.labels.get(key)}
+          <select aria-label={'KML 연결 ' + preview.labels.get(key)} value={id} onChange={event => setBindings(new Map(bindings).set(key, event.target.value))}>
             <option value="">좌표 직접 입력</option>{preview.candidates.map(p => <option key={p.id} value={p.id}>
               {p.name || '이름 없음'} ({p.latitude}, {p.longitude}) · {p.source.label}
             </option>)}</select></label>)}

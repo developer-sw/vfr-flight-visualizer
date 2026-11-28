@@ -1,7 +1,8 @@
 import type { PlaybackSnapshot } from '../playback/FlightPlaybackEngine'
 import type { RouteGuide, RouteVisit } from '../playback/timeline'
 
-export type CheckpointMode = 'all' | 'major' | 'focus' | 'hidden'
+import type { CheckpointMode } from '../domain/presentationSettings'
+export type { CheckpointMode } from '../domain/presentationSettings'
 export type CheckpointStatus = 'upcoming' | 'passed' | 'current' | 'next'
 
 export interface CheckpointMarker {

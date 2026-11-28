@@ -4,10 +4,8 @@ import type { PilotRenderer } from './camera'
 import { checkpointMarkers } from './checkpoints'
 import type { checkpointProgress } from './checkpoints'
 import type { CheckpointMode } from './checkpoints'
+import { checkpointLabels } from '../domain/presentationSettings'
 
-const modes: Record<CheckpointMode, string> = {
-  all: '전체 지점', major: '주요 지점만', focus: '현재·다음만', hidden: '모두 숨김',
-}
 const roles = { departure: '출발지', checkpoint: '체크포인트', via: '경유점', destination: '목적지' }
 
 const ProgressList = memo(function ProgressList({ guide, first, last, current, next }: {
@@ -47,7 +45,7 @@ export function CheckpointControls({ guide, progress, mode, onMode }: {
   const { first, last, current, next } = progress
   return <section className="checkpoint-controls" aria-label="체크포인트">
     <label>지도 지점 <select value={mode} onChange={event => onMode(event.target.value as CheckpointMode)}>
-      {Object.entries(modes).map(([value, name]) => <option key={value} value={value}>{name}</option>)}
+      {Object.entries(checkpointLabels).map(([value, name]) => <option key={value} value={value}>{name}</option>)}
     </select></label>
     <details>
       <summary>지점 진행 목록</summary>

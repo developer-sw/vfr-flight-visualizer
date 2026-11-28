@@ -110,7 +110,8 @@ export function parseNavLog(text: string, file: string): NavSource {
       const parent = object(item)
       if (!Array.isArray(parent.sub) || !parent.sub.length) throw new Error('참고 HTML은 각 상위 구간에 sub 배열이 필요합니다.')
       const section = 'legs[' + i + ']'
-      const aggregate = originalFields(parent, ['a', 'b', 'd', 'ete', 'fuel', 'minalt', 'route'])
+      const aggregate = originalFields(parent, ['a', 'b', 'd', 'ete', 'fuel', 'tc', 'wca', 'minalt', 'basis', 'route', 'why', 'caut'])
+      if (Array.isArray(parent.wind)) aggregate.wind = JSON.stringify(parent.wind)
       records.push({ file, section, fields: aggregate })
       parent.sub.forEach((item, j) => {
         const sub = object(item)
@@ -119,6 +120,15 @@ export function parseNavLog(text: string, file: string): NavSource {
         originalFields(sub, ['a', 'b', 'd', 'ete', 'alt0', 'alt1', 'gs', 'fuel', 'tc', 'wca', 'tas']))
       })
     })
+    const parents = data.legs.map(item => object(item).d)
+    if (parents.every((d): d is number => typeof d === 'number') && legs.every(leg => leg.distanceNm !== null)) {
+      const parentNm = parents.reduce((sum, d) => sum + d, 0)
+      const detailNm = legs.reduce((sum, leg) => sum + (leg.distanceNm ?? 0), 0)
+      if (Math.abs(parentNm - detailNm) > 0.000001) {
+        warnings.add('상위 구간 거리 합계 ' + parentNm.toFixed(2) + ' NM · 세부 구간 합계 ' +
+          detailNm.toFixed(2) + ' NM. 원본과 대조하세요. 편집 초안에는 세부 행의 값을 유지합니다.')
+      }
+    }
   } else data.legs.forEach((item, i) => read(object(item), 'legs[' + i + ']'))
   return { file, legs, records, warnings: [...warnings] }
 }

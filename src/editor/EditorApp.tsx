@@ -8,6 +8,8 @@ import { insertPoint, inspectDraft, moveItem, newDraft, newLeg, removePoint, toD
 import type { DraftLeg, HeadingField, PlanDraft } from './draft'
 import { readAppliedPlan, readPlanFile, samples, storeAppliedPlan } from './planFiles'
 import { ImportPanel, OriginalRows } from './ImportPanel'
+import { PresentationControls } from '../PresentationControls'
+import { checkpointLabels, checkpointModes, defaultPresentation, type CheckpointMode } from '../domain/presentationSettings'
 
 const pointTypes: Record<Waypoint['type'], string> = { departure: '출발지', checkpoint: '체크포인트', via: '경유점', destination: '목적지' }
 const sourceNames = { user: '직접 입력', reference: '참고 자료', synthetic: '가상 데이터' }
@@ -231,9 +233,11 @@ export function EditorApp() {
         {input('name', '계획 명칭', draft.name, name => edit({ ...draft, name }))}
         {input('aircraft', '기종', draft.aircraft, aircraft => edit({ ...draft, aircraft }))}
         {sourceFields('source', draft.source, source => edit({ ...draft, source }))}
-        <label><input type="checkbox" checked={draft.playbackSettings.showCheckpointLabels} onChange={event => {
-          edit({ ...draft, playbackSettings: { ...draft.playbackSettings, showCheckpointLabels: event.target.checked } })
-        }} /> 체크포인트 기본 표시</label>
+        <label>체크포인트 기본 표시 <select value={draft.playbackSettings.checkpointMode ??
+          (draft.playbackSettings.showCheckpointLabels ? 'major' : 'hidden')} onChange={event => {
+          const mode = event.target.value as CheckpointMode
+          edit({ ...draft, playbackSettings: { ...draft.playbackSettings, checkpointMode: mode, showCheckpointLabels: mode !== 'hidden' } })
+        }}><Options values={checkpointModes} labels={checkpointLabels} /></select></label>
       </div>
       {draft.importRecords && <OriginalRows rows={draft.importRecords} />}
     </section>
@@ -245,6 +249,9 @@ export function EditorApp() {
         {headingFields('takeoffHeadingDegrees', '이륙')}
         {headingFields('landingHeadingDegrees', '착륙')}
       </div>
+      <PresentationControls presentation={draft.playbackSettings.presentation ?? defaultPresentation}
+        onChange={change => edit({ ...draft, playbackSettings: { ...draft.playbackSettings,
+          presentation: { ...(draft.playbackSettings.presentation ?? defaultPresentation), ...change } } })} />
     </section>
 
     <section className="panel" id="edit-waypoints">

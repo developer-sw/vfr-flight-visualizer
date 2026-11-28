@@ -19,6 +19,7 @@ import type {
   Waypoint,
 } from './flightPlan'
 import { validateRoute } from './flightPlanRoute'
+import { checkpointModes, cueDurations, groundHeights } from './presentationSettings'
 
 type JsonObject = Record<string, unknown>
 type ErrorCode = ValidationIssue['code']
@@ -167,7 +168,8 @@ function createReader(issues: ValidationIssue[]) {
 
   function playbackSettings(value: unknown): PlaybackSettings | undefined {
     const path = 'playbackSettings'
-    const data = object(value, path, ['speedMultiplier', 'showCheckpointLabels', 'takeoffHeadingDegrees', 'landingHeadingDegrees'])
+    const data = object(value, path, ['speedMultiplier', 'showCheckpointLabels', 'takeoffHeadingDegrees',
+      'landingHeadingDegrees', 'checkpointMode', 'presentation'])
     if (!data) return
     const speedMultiplier = number(data.speedMultiplier, `${path}.speedMultiplier`, 0, Infinity, false)
     const showCheckpointLabels = data.showCheckpointLabels
@@ -178,6 +180,32 @@ function createReader(issues: ValidationIssue[]) {
     }
     if (speedMultiplier === undefined) return
     const settings: PlaybackSettings = { speedMultiplier, showCheckpointLabels }
+    if (data.checkpointMode !== undefined) {
+      settings.checkpointMode = choice(data.checkpointMode, path + '.checkpointMode', checkpointModes)
+      if (settings.checkpointMode && (settings.checkpointMode !== 'hidden') !== showCheckpointLabels) {
+        error('invalid-value', path + '.checkpointMode', '지점 표시 모드와 기본 표시 여부를 일치시키세요.')
+      }
+    }
+    if (data.presentation !== undefined) {
+      const key = path + '.presentation'
+      const p = object(data.presentation, key, ['departure', 'arrival', 'groundAglMeters', 'departureSeconds', 'arrivalSeconds'])
+      if (p) {
+        for (const flag of ['departure', 'arrival']) {
+          if (typeof p[flag] !== 'boolean') error('invalid-type', key + '.' + flag, 'true 또는 false를 입력하세요.')
+        }
+        const setting = (field: string, options: readonly number[]) => {
+          const v = options.find(n => n === p[field])
+          if (v === undefined) error('invalid-value', key + '.' + field, '허용 값은 ' + options.join(', ') + '입니다.')
+          return v
+        }
+        const groundAglMeters = setting('groundAglMeters', groundHeights)
+        const departureSeconds = setting('departureSeconds', cueDurations)
+        const arrivalSeconds = setting('arrivalSeconds', cueDurations)
+        if (typeof p.departure === 'boolean' && typeof p.arrival === 'boolean' && groundAglMeters && departureSeconds && arrivalSeconds) {
+          settings.presentation = { departure: p.departure, arrival: p.arrival, groundAglMeters, departureSeconds, arrivalSeconds }
+        }
+      }
+    }
     for (const field of ['takeoffHeadingDegrees', 'landingHeadingDegrees'] as const) {
       if (data[field] === undefined) continue
       const fieldPath = path + '.' + field

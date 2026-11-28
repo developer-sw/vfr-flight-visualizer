@@ -53,6 +53,7 @@ describe('NAV LOG input formats', () => {
     const source = parseNavLog('<script type="text/javascript">const DATA = ' + JSON.stringify(data) + ';\nthrow Error("unused");</script>', 'input.html')
     expect(source.records.map(r => r.fields.totalNm ?? r.fields.d ?? r.fields.distanceNm)).toEqual([7, 6, 5])
     expect(source.legs[0]).toMatchObject({ altitudeUnit: 'ft', altitudeReference: 'AMSL', groundSpeedKt: null })
+    expect(source.warnings.join(' ')).toContain('6.00 NM · 세부 구간 합계 5.00 NM')
     expect(source.records.at(-1)?.fields).toMatchObject({ gs: null, alt0: 700, tas: 65 })
     const { draft } = buildImportDraft(base, null, source, -1, new Map())
     expect(draft.waypoints.every(p => !p.latitude && !p.longitude)).toBe(true)
@@ -73,6 +74,29 @@ describe('NAV LOG input formats', () => {
 })
 
 describe('preview, reconciliation and editable plan', () => {
+  it('separates nonconsecutive visits with the same name and keeps adjacent leg ends connected', () => {
+    const names = ['A', '반복', 'B', '반복', 'C']
+    const source = readNav(names.slice(1).map((to, i) => ({ from: names[i], to })))
+    const preview = buildImportDraft(base, parsePoint('1,2,0'), source, -1, new Map())
+    const repeated = [...preview.labels].filter(([, label]) => label.startsWith('반복'))
+    expect(repeated.map(([, label]) => label)).toEqual(['반복 · 방문 2', '반복 · 방문 4'])
+    const { draft } = buildImportDraft(base, parsePoint('1,2,0'), source, -1, new Map([[repeated[0][0], 'import-point-1']]))
+    const visits = draft.waypoints.filter(p => p.name === '반복')
+    expect(visits.map(p => p.latitude)).toEqual(['2', ''])
+    expect(draft.legs[1].fromWaypointId).toBe(draft.legs[0].toWaypointId)
+    expect(draft.legs[3].fromWaypointId).toBe(draft.legs[2].toWaypointId)
+    expect(draft.legs[1].fromWaypointId).not.toBe(draft.legs[3].fromWaypointId)
+  })
+  it('keeps unmatched nearby geometry in source records and leaves unidentified visits blank', () => {
+    const geometry = parseKml('<kml><Placemark><name>A</name><Point><coordinates>1,2,17</coordinates></Point></Placemark>' +
+      '<Placemark><LineString><coordinates>1.00001,2,0 2,2,0</coordinates></LineString></Placemark></kml>', 'test.kml')
+    const { draft } = buildImportDraft(base, geometry, readNav([{ from: 'A', to: 'B' }]), 1, new Map())
+    expect(draft.waypoints.map(p => [p.name, p.longitude])).toEqual([['A', '1'], ['B', '']])
+    expect(draft.legs[0].viaWaypointIds).toEqual([])
+    expect(draft.legs[0].startAltitude.value).toBe('')
+    expect(draft.importRecords?.some(r => r.fields.longitude === 1.00001 && r.fields.altitude === 0)).toBe(true)
+    expect(inspectDraft(draft).plan).toBeNull()
+  })
   it('leaves the base unchanged and provides unresolved names until the user binds them', () => {
     const old = structuredClone(base)
     const preview = buildImportDraft(base, kml, nav, 3, new Map())

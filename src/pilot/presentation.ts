@@ -1,20 +1,9 @@
 import { maxFrameGapMs, type PlaybackEndpoint } from '../playback/FlightPlaybackEngine'
 import { resolveHeight, type HeightLookup } from './height'
+export { defaultPresentation, type PresentationSettings } from '../domain/presentationSettings'
 
 export type PresentationPhase = 'ground-start' | 'departure-animation' | 'route-playback' | 'arrival-animation' | 'ground-end'
 export type EndpointKind = 'departure' | 'arrival'
-
-export interface PresentationSettings {
-  departure: boolean
-  arrival: boolean
-  groundAglMeters: number
-  departureSeconds: number
-  arrivalSeconds: number
-}
-
-export const defaultPresentation: PresentationSettings = {
-  departure: false, arrival: false, groundAglMeters: 2.5, departureSeconds: 5, arrivalSeconds: 5,
-}
 
 export interface GroundCue {
   ground: number
