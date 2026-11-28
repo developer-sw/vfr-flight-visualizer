@@ -31,6 +31,8 @@ export interface PilotReading {
   camera: CameraPose
   ground: number | undefined
   message: string
+  notice: EndpointFeedback | null
+  endpointDiagnostics: Partial<Record<EndpointKind, EndpointDiagnostic>>
   applied: boolean
   phase: PresentationPhase
   state: PlaybackState
@@ -40,12 +42,32 @@ export interface PilotReading {
 
 const cueMessages = {
   pending: '지형 높이 조회 중',
-  'terrain-error': '지형 높이를 확인할 수 없어 지상 연출을 생략합니다.',
+  'terrain-error': '지형 높이를 확인할 수 없어 해당 이착륙 연출을 생략합니다.',
   'vertical-reference': '계획 고도를 타원체 높이로 바꿀 수 없어 지상 연출을 연결할 수 없습니다.',
-  'already-in-plan': '원본 구간에 지상과 연결되는 고도 변화가 있어 연출을 생략합니다.',
+  'below-terrain': '계획 고도가 조회된 지표면보다 낮아 해당 이착륙 연출을 생략합니다.',
   'insufficient-height': '계획 고도가 지상 카메라보다 충분히 높지 않아 연출을 생략합니다.',
 }
-type Cue = GroundCue | keyof typeof cueMessages
+type Reason = keyof typeof cueMessages | 'already-in-plan'
+type Cue = GroundCue | Reason
+interface EndpointFeedback {
+  kind: EndpointKind
+  reason: Reason
+  text: string
+  legId?: string
+}
+interface EndpointDiagnostic {
+  result: string
+  ground?: number
+  groundCamera?: number
+  routeCamera?: number
+}
+function cueText(kind: EndpointKind, reason: Reason) {
+  if (reason === 'already-in-plan') return kind === 'departure'
+    ? '원본 비행 경로에 지상에서 상승하는 구간이 포함되어 있어 별도의 이륙 연출을 생략합니다.'
+    : '원본 비행 경로에 지상까지 하강하는 구간이 포함되어 있어 별도의 착륙 연출을 생략합니다.'
+  if (kind === 'arrival' && reason === 'pending') return '목적지 지형 높이를 기다리는 중이어서 도착 연출을 생략했습니다.'
+  return cueMessages[reason]
+}
 type GroundSample = { height?: number; failed?: boolean }
 
 export class PilotCamera {
@@ -65,8 +87,10 @@ export class PilotCamera {
   private endpoints: ReturnType<FlightPlaybackEngine['getEndpoints']> = null
   private groundSamples: Partial<Record<EndpointKind, GroundSample>> = {}
   private landed: GroundCue | null = null
-  private departureNotice = ''
-  private arrivalNotice = ''
+  private feedback: EndpointFeedback | null = null
+  private dismissed: EndpointFeedback | null = null
+  private lastReading: PilotReading | null = null
+  private endpointDiagnostics: PilotReading['endpointDiagnostics'] = {}
   geoid?: HeightLookup
 
   constructor(readonly engine: FlightPlaybackEngine, private renderer: PilotRenderer,
@@ -86,6 +110,7 @@ export class PilotCamera {
   destroy() {
     this.off?.()
     this.off = null
+    this.lastReading = null
     this.groundSamples = {}
   }
 
@@ -106,8 +131,8 @@ export class PilotCamera {
     this.pausedByVisibility = false
     this.motion = null
     this.landed = null
-    this.departureNotice = ''
-    this.arrivalNotice = ''
+    this.feedback = this.dismissed = null
+    this.endpointDiagnostics = {}
     this.realign()
   }
 
@@ -121,6 +146,7 @@ export class PilotCamera {
 
   configure(settings: PresentationSettings) {
     this.settings = { ...settings }
+    if (this.feedback && !settings[this.feedback.kind]) this.feedback = null
     if (this.engine.getSnapshot().state === 'ready') this.realign()
     this.refresh()
   }
@@ -147,7 +173,7 @@ export class PilotCamera {
         if (cue === 'pending' || cue === 'vertical-reference') { this.refresh(); return }
         if (typeof cue !== 'string') this.motion = new EndpointAnimation('departure', cue, this.settings.departureSeconds)
         else {
-          this.departureNotice = cueMessages[cue]
+          this.setFeedback('departure', cue, snapshot)
           this.engine.play()
         }
       } else this.engine.play()
@@ -184,6 +210,21 @@ export class PilotCamera {
     return !snapshot.selectedLegId && snapshot.state === 'ready' && snapshot.elapsedSeconds === 0
   }
 
+  private setFeedback(kind: EndpointKind, reason: Reason, snapshot: PlaybackSnapshot) {
+    const legId = snapshot.leg?.id
+    if (this.feedback?.kind !== kind || this.feedback.reason !== reason || this.feedback.legId !== legId) {
+      this.feedback = { kind, reason, legId, text: cueText(kind, reason) }
+      this.dismissed = null
+    }
+  }
+
+  dismissNotice(notice: EndpointFeedback) {
+    if (this.feedback !== notice || this.lastReading?.notice !== notice) return
+    this.dismissed = notice
+    this.lastReading = { ...this.lastReading, notice: null }
+    this.publish(this.lastReading)
+  }
+
   private cue(kind: EndpointKind): Cue {
     const endpoint = this.endpoints?.[kind]
     if (!endpoint) return 'terrain-error'
@@ -199,21 +240,36 @@ export class PilotCamera {
       }).catch(() => { request.failed = true })
     }
     const ground = sample ? sample.height : this.renderer.groundHeight(point)
-    if (ground === undefined) return sample?.failed || this.renderer.groundError?.(point) ? 'terrain-error' : 'pending'
-    return groundCue(endpoint, ground, this.settings.groundAglMeters, this.geoid)
+    const groundAgl = this.settings.groundAglMeters
+    const validGround = ground !== undefined && Number.isFinite(ground)
+    const routeCamera = validGround ? resolveHeight(endpoint.altitude, point, this.geoid, () => ground) : undefined
+    const cue = validGround ? groundCue(endpoint, ground, groundAgl, routeCamera)
+      : sample?.failed || this.renderer.groundError?.(point) || ground !== undefined ? 'terrain-error' : 'pending'
+    const result = cue === 'pending' ? cueMessages.pending : typeof cue === 'string' ? cueText(kind, cue) : '연출 가능'
+    const groundCamera = validGround ? ground + groundAgl : undefined
+    const previous = this.endpointDiagnostics[kind]
+    if (previous?.result !== result || previous.ground !== ground || previous.groundCamera !== groundCamera ||
+        previous.routeCamera !== routeCamera) {
+      this.endpointDiagnostics = { ...this.endpointDiagnostics, [kind]: { result, ground, groundCamera, routeCamera } }
+    }
+    return cue
   }
 
   private finishAtEnd(snapshot: PlaybackSnapshot, mode: 'play' | 'paused' | 'seek', now?: number) {
     if (snapshot.selectedLegId || !this.settings.arrival) return
     const cue = this.cue('arrival')
     if (typeof cue === 'string') {
-      this.arrivalNotice = cue === 'pending' ? '목적지 지형 높이를 기다리는 중이어서 도착 연출을 생략했습니다.' : cueMessages[cue]
+      this.setFeedback('arrival', cue, snapshot)
     } else if (mode !== 'seek') {
+      this.feedback = null
       const target = this.endpoints?.arrival.heading ?? this.heading
       this.motion = new EndpointAnimation('arrival', cue, this.settings.arrivalSeconds, { from: this.heading, to: target })
       if (mode === 'paused') this.motion.setPaused(true)
       if (now !== undefined) this.motion.step(now)
-    } else this.landed = cue
+    } else {
+      this.feedback = null
+      this.landed = cue
+    }
   }
 
   private advance(now: number) {
@@ -245,8 +301,8 @@ export class PilotCamera {
     this.pausedByVisibility = false
     this.motion = null
     this.landed = null
-    this.arrivalNotice = ''
     const snapshot = this.engine.getSnapshot()
+    if (this.feedback?.kind === 'arrival' && snapshot.state !== 'completed') this.feedback = null
     if (snapshot.state === 'completed') this.finishAtEnd(snapshot, 'seek')
     this.realign()
     this.refresh()
@@ -271,7 +327,9 @@ export class PilotCamera {
     const dt = Math.min(0.1, Math.max(0, (now - this.previousFrame) / 1000))
     this.previousFrame = now
     const { position, plannedAltitude, courseDegrees } = snapshot
-    let message = this.arrivalNotice || this.departureNotice
+    let message = ''
+    if (this.feedback?.kind === 'departure' && (snapshot.state === 'completed' ||
+        snapshot.leg?.id !== this.feedback.legId)) this.feedback = null
     let applied = false
     let groundSample: number | undefined
     let phase: PresentationPhase = snapshot.state === 'ready' && this.settings.departure &&
@@ -286,8 +344,8 @@ export class PilotCamera {
       const groundView = this.motion?.cue ?? this.landed ?? (typeof start === 'object' ? start : null)
       if (typeof start === 'string') {
         if (start !== 'pending' && start !== 'vertical-reference') phase = 'route-playback'
-        message = cueMessages[start]
-      }
+        this.setFeedback('departure', start, snapshot)
+      } else if (start) this.feedback = null
       groundSample = groundView?.ground
       const held = this.previousPose && snapshot.elapsedSeconds === this.previousTime
       const routeHeight = () => held ? this.previousPose!.ellipsoidMeters :
@@ -336,8 +394,12 @@ export class PilotCamera {
       if (ground !== undefined && camera.ellipsoidMeters < ground) message = '카메라가 로딩된 지표면 아래에 있습니다.'
       const animation = this.motion && { seconds: this.motion.progress * this.motion.duration, totalSeconds: this.motion.duration }
       const state = this.motion ? this.motion.paused ? 'paused' : 'playing' : snapshot.state
-      this.publish({ snapshot, camera, message, applied, ground, phase, state, animation,
-        pausedByVisibility: state === 'paused' && this.pausedByVisibility })
+      const informational = this.feedback?.reason === 'already-in-plan' || this.feedback?.reason === 'insufficient-height'
+      if (this.feedback && !informational) message = this.feedback.text
+      const notice = informational && this.feedback !== this.dismissed ? this.feedback : null
+      this.lastReading = { snapshot, camera, message, notice, endpointDiagnostics: this.endpointDiagnostics, applied,
+        ground, phase, state, animation, pausedByVisibility: state === 'paused' && this.pausedByVisibility }
+      this.publish(this.lastReading)
     }
   }
 }

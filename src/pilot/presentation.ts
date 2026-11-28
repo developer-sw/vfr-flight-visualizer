@@ -1,5 +1,4 @@
 import { maxFrameGapMs, type PlaybackEndpoint } from '../playback/FlightPlaybackEngine'
-import { resolveHeight, type HeightLookup } from './height'
 export { defaultPresentation, type PresentationSettings } from '../domain/presentationSettings'
 
 export type PresentationPhase = 'ground-start' | 'departure-animation' | 'route-playback' | 'arrival-animation' | 'ground-end'
@@ -19,14 +18,18 @@ export function interpolateHeading(from: number, to: number, progress: number) {
   return wrapHeading(from + shortestHeadingDelta(from, to) * smooth(progress))
 }
 
-export function groundCue(endpoint: PlaybackEndpoint, ground: number, groundAgl: number, geoid?: HeightLookup) {
-  const routeCamera = resolveHeight(endpoint.altitude, endpoint.position, geoid, () => ground)
+// One metre accommodates metre-rounded presentation inputs at the sampled surface.
+// This visual tolerance is independent of eye height and is not terrain accuracy.
+export const surfaceToleranceMeters = 1
+
+export function groundCue(endpoint: PlaybackEndpoint, ground: number, groundAgl: number, routeCamera: number | undefined) {
   if (routeCamera === undefined) return 'vertical-reference'
   const groundCamera = ground + groundAgl
-  // A rising first leg or descending last leg already supplies the transition if it is vertical
-  // or its endpoint is already at ground-camera height. A slope at cruise height is distinct.
-  if (endpoint.otherAltitudeMeters > endpoint.altitude.value &&
-      (endpoint.stationary || routeCamera <= groundCamera + 1)) return 'already-in-plan'
+  const clearance = routeCamera - ground
+  if (clearance < 0) return 'below-terrain'
+  // The other end is later at departure and earlier at arrival, in the same leg datum.
+  if (clearance <= surfaceToleranceMeters &&
+      endpoint.otherAltitudeMeters > endpoint.altitude.value) return 'already-in-plan'
   if (routeCamera <= groundCamera + 0.05) return 'insufficient-height'
   return { ground, groundCamera, routeCamera }
 }

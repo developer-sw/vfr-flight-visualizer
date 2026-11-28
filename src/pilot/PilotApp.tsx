@@ -345,8 +345,14 @@ export function PilotApp() {
           proceed={initialMap.state === 'partial' && !mapReady ? () => setAcceptedMap(viewKey) : undefined} />}
       {arrivalMap && showHud && <MapPreparationNotice preparation={arrivalMap} arrival
         retry={arrivalMap.state === 'partial' || arrivalMap.state === 'failed' ? retryMap : undefined} />}
-      {(message || (requested === customPlanId && !applied.plan)) &&
-        <p className="pilot-error" role="alert">{message || applied.error || '적용된 사용자 계획이 없어 가상 샘플을 표시합니다.'}</p>}
+      {message || (requested === customPlanId && !applied.plan) ?
+        <p className="pilot-error" role="alert">{message || applied.error || '적용된 사용자 계획이 없어 가상 샘플을 표시합니다.'}</p>
+        : reading?.notice && <div className="pilot-error pilot-notice">
+          <span role="status">{reading.notice.text}</span>
+          <button type="button" aria-label="연출 안내 닫기" onClick={() => {
+            if (reading.notice) session.current?.dismissNotice(reading.notice)
+          }}>×</button>
+        </div>}
 
       {!presenting && panel && <aside className="pilot-panel" aria-label={panel === 'settings' ? '재생 설정' : '개발자 진단'}>
         <div className="pilot-panel-heading"><h2>{panel === 'settings' ? '재생 설정' : '개발자 진단'}</h2>
@@ -419,6 +425,18 @@ export function PilotApp() {
           {data('방위 / 피치', camera ? camera.heading.toFixed(1) + '° / ' + camera.pitch.toFixed(1) + '°' : '—')}
         </dl>
         {altitude?.reference === 'AMSL' && <p className="metadata">AMSL의 타원체 높이 변환에는 EGM96 근사값을 사용합니다.</p>}
+        {(['departure', 'arrival'] as const).map(kind => {
+          const check = reading?.endpointDiagnostics[kind]
+          if (!check) return null
+          const meters = (value?: number) => value === undefined ? '—' : value.toFixed(2) + ' m'
+          return <dl className="camera-reading" key={kind} aria-label={kind === 'departure' ? '이륙 판단' : '착륙 판단'}>
+            {data(kind === 'departure' ? '이륙 판단' : '착륙 판단', check.result)}
+            {data('지형 / 지상 카메라 (타원체)', meters(check.ground) + ' / ' + meters(check.groundCamera))}
+            {data('경로 카메라 (타원체)', meters(check.routeCamera))}
+            {data('경로와 지형 차이', meters(check.routeCamera !== undefined && check.ground !== undefined
+              ? check.routeCamera - check.ground : undefined))}
+          </dl>
+        })}
         <dl className="camera-reading">
           {(Object.keys(layers) as LayerId[]).map((id) => data(layerLabels[id], labels[layers[id]]))}
           {data('건물 타일 관측', buildingsSeen ? '렌더링 확인' : '대기')}

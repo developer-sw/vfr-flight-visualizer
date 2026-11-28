@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { FlightPlaybackEngine } from '../src/playback/FlightPlaybackEngine'
 import { PilotCamera, type CameraPose, type PilotReading, type PilotRenderer } from '../src/pilot/camera'
 import { readEgm96, resolveHeight } from '../src/pilot/height'
-import { defaultPresentation, interpolateHeading, shortestHeadingDelta } from '../src/pilot/presentation'
+import { defaultPresentation, groundCue, interpolateHeading, shortestHeadingDelta } from '../src/pilot/presentation'
 
 const plan = JSON.parse(readFileSync(new URL('../public/samples/synthetic-lakefront.json', import.meta.url), 'utf8'))
 const bytes = readFileSync(new URL('../public/egm96_15.gtx', import.meta.url))
@@ -405,7 +405,7 @@ describe('presentation endpoints', () => {
     const { session, tick, readings } = setup(input)
     const latest = () => readings.at(-1)!
     session.configure(settings)
-    expect(latest()).toMatchObject({ phase: 'route-playback', message: expect.stringContaining('원본 구간') })
+    expect(latest()).toMatchObject({ phase: 'route-playback', notice: { text: expect.stringContaining('이륙 연출을 생략') } })
     session.play()
     expect(latest()).toMatchObject({ phase: 'route-playback', state: 'playing' })
     session.seekFromSlider(330)
@@ -414,6 +414,64 @@ describe('presentation endpoints', () => {
     session.configure(defaultPresentation)
     tick()
     expect(latest()).toMatchObject({ phase: 'route-playback', message: '' })
+  })
+
+  it.each([true, false])('checks surface clearance for stationary=%s in either direction', stationary => {
+    const endpoint = { ...setup().engine.getEndpoints()!.departure, stationary }
+    endpoint.otherAltitudeMeters = endpoint.altitude.value + 20
+    const decide = (height?: number) => groundCue(endpoint, 100, 10, height)
+    expect(decide(101)).toBe('already-in-plan')
+    expect(decide(110)).toBe('insufficient-height')
+    expect(decide(109)).toBe('insufficient-height')
+    expect(decide(130)).toEqual({ ground: 100, groundCamera: 110, routeCamera: 130 })
+    expect(decide(97)).toBe('below-terrain')
+    expect(decide(undefined)).toBe('vertical-reference')
+    endpoint.otherAltitudeMeters = endpoint.altitude.value - 20
+    expect(decide(100)).toBe('insufficient-height')
+  })
+
+  it('scopes dismissals to the occurrence, independently of the clock, pose and diagnostic record', () => {
+    const input = structuredClone(plan)
+    for (const leg of input.legs) leg.altitudeReference = 'AGL'
+    input.legs[0].startAltitude = input.legs.at(-1).endAltitude = { value: 1, unit: 'm' }
+    const { session, tick, readings } = setup(input)
+    const current = () => readings.at(-1)!
+    session.configure(settings)
+    session.play()
+    tick(500)
+    const first = current()
+    session.dismissNotice(first.notice!)
+    expect(current()).toEqual({ ...first, notice: null })
+    session.pause()
+    session.play()
+    tick(500)
+    expect(current().notice).toBeNull()
+    session.seekFromSlider(325)
+    expect(current().notice).toBeNull()
+    session.setSpeed(60)
+    tick(500)
+    const arrival = current().notice!
+    expect(arrival.text).toContain('착륙 연출을 생략')
+    session.dismissNotice(first.notice!)
+    expect(current().notice).toBe(arrival)
+    session.dismissNotice(arrival)
+    session.seekFromSlider(330)
+    expect(current().notice).toBeNull()
+    expect(current().endpointDiagnostics.arrival?.result).toBe(arrival.text)
+    session.play()
+    expect(current().notice?.kind).toBe('departure')
+    session.dismissNotice(current().notice!)
+    session.reset()
+    expect(current().notice?.kind).toBe('departure')
+    session.dismissNotice(current().notice!)
+    session.planChanged()
+    session.refresh()
+    expect(current().notice?.kind).toBe('departure')
+    session.play()
+    session.setSpeed(60)
+    for (let i = 0; i < 10; i++) tick(500)
+    expect(current().state).toBe('playing')
+    expect(current().notice).toBeNull()
   })
 
   it('starts arrival if a speed change crosses the route endpoint between frame callbacks', () => {
